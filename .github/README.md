@@ -20,7 +20,7 @@ origen: expediente 0002 (DocAsCode), unidad E1-U0b
 - **docs-guard**: workflow reutilizable (`workflow_call`) de `hdcm-dev/Lab-Documentos`; corre los grupos PR-1 a PR-7
   (enlaces, esquema, anti-inyección, estructura y mermaid, trazas, contrato, fijadas) y su autoprueba sobre una
   carpeta de Markdown.
-- **Runner propio**: la máquina autohospedada con las etiquetas `self-hosted` e `i7infra-dev`.
+- **Runner de GitHub**: `ubuntu-latest`. El repositorio es público y no corre en máquinas propias.
 - **Fijado por SHA**: la referencia a otro workflow o action se hace por commit completo, no por rama ni etiqueta.
 
 ## Qué corre en cada PR
@@ -30,8 +30,8 @@ Disparadores: `pull_request`, `push` a `main` (la corrida sobre el commit de mer
 
 | Job | Qué verifica | Dónde corre |
 | --- | --- | --- |
-| `verificar` | Lo que el PR (o el merge, en `push`) agrega: sin claves privadas ni binarios pesados | Runner propio |
-| `docs-guard (.github)` | PR-1 a PR-7 y autoprueba sobre esta carpeta | Runner propio (lo declara el workflow llamado) |
+| `verificar` | Lo que el PR (o el merge, en `push`) agrega: sin claves privadas ni binarios pesados | Runner de GitHub |
+| `docs-guard (.github)` | PR-1 a PR-7 y autoprueba sobre esta carpeta | Runner de GitHub (lo declara el workflow llamado) |
 
 ```mermaid
 flowchart LR
@@ -46,7 +46,7 @@ El workflow llamado declara su propio `runs-on`; el registro del job muestra el 
 
 - `permissions: contents: read` en todo el workflow; ningún secreto.
 - Sin `pull_request_target`.
-- Un PR desde un fork no corre en el runner propio: guarda
+- Un PR desde un fork no corre: guarda
   `if: github.event.pull_request.head.repo.full_name == github.repository`.
 - El workflow llamado y las actions se fijan por SHA.
 
@@ -64,5 +64,8 @@ mismo comando sobre esa ruta y se informan en los folios, sin bloquear.
 
 ## Cambiar la versión de docs-guard
 
-El SHA aparece dos veces en `verificar.yml` (en `uses:` y en `herramientas-ref`) y deben coincidir: así el workflow
-y sus scripts son del mismo commit.
+`verificar.yml` fija dos SHA de Lab-Documentos: el del workflow (`uses:`) y el de sus scripts (`herramientas-ref`).
+Pueden ser distintos, pero los pasos de `docs-guard.yml` tienen que ser los mismos en los dos commits. Se comprueba
+con `git diff <herramientas-ref> <uses> -- .github/workflows/docs-guard.yml`, que sólo puede mostrar `runs-on` y
+comentarios. Subir `herramientas-ref` suma los controles nuevos de los scripts y va en un cambio aparte, con su propia
+CI.

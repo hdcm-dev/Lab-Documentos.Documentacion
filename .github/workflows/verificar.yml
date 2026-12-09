@@ -12,7 +12,8 @@
 # workflow_dispatch.
 #
 # Seguridad: permissions contents: read; sin pull_request_target; actions y workflow llamado fijados por SHA;
-# un PR desde un fork no corre en el runner propio (guarda «if:»); ningún secreto.
+# un PR desde un fork no corre (guarda «if:»); ningún secreto. Runner de GitHub (ubuntu-latest): el repositorio es
+# público.
 # Documentación: .github/README.md
 name: Verificar
 
@@ -32,7 +33,7 @@ concurrency:
 jobs:
   verificar:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: [self-hosted, ci-hdcm]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -69,8 +70,11 @@ jobs:
       matrix:
         ruta:
           - .github
-    # main de Lab-Documentos al 2026-10-29, tras la reescritura de la historia (antes b25b71b). Subir el pin es clase H.
-    uses: hdcm-dev/Lab-Documentos/.github/workflows/docs-guard.yml@5e7e2efa3de2a43458be7557870059d98e6c1769
+    # main de Lab-Documentos al 2026-12-09: docs-guard corre en ubuntu-latest (antes 5e7e2ef, del 2026-11-07, en el
+    # runner propio). Subir el pin es clase H; el paso de los repositorios públicos al runner de GitHub lo decidió el
+    # PO el 2026-11-18. herramientas-ref queda en bf86669 a propósito: desde ahí docs-guard.yml sólo cambió runs-on y
+    # comentarios; subirlo suma controles nuevos y va en un cambio aparte.
+    uses: hdcm-dev/Lab-Documentos/.github/workflows/docs-guard.yml@ed622b132db55d1d298dad6bf63d8f43f7aef78d
     with:
       ruta: ${{ matrix.ruta }}
       herramientas-ref: bf866697b0688708eb28cdde2ffdb0a968e7a953
