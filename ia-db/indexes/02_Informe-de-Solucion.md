@@ -1,418 +1,376 @@
-# 02 · Informe de solución (arquitectura, despliegue y requisitos)
+# 02 · Informe de solución
 
-> **Propósito**: destilar la guía de estudio que enseña a escribir **un informe que describe una
-> solución de software** en términos de arquitectura, despliegue y resolución de requisitos
-> funcionales y no funcionales, y su **plantilla formal** del informe. Sirve para ubicar rápido
-> qué documento responde cada pregunta sin releer las ≈5 350 líneas del cuerpo.
-> **Fuente primaria**: `Guides/Despliegue/Documentacion-Informe-Despliegue/README.md`
-> (`GUIA-INDICE`, `status: vigente`, `last_review: 2026-07-21`).
-> **Alcance**: `Guides/Despliegue/Documentacion-Informe-Despliegue/**` — 30 archivos Markdown,
-> 5 348 líneas, 23 bloques Mermaid (22 en el cuerpo + 1 en el README). Sin código, sin
-> binarios, sin imágenes.
-> **Vigencia**: re-verificado contra `main` 34929f2 el 2026-11-16 (ia-db v2.0). Sin cambios de
-> contenido desde 5d5c2b4: el último commit que toca la carpeta es 82b2fe1 (reorganización de `Guides/`).
+> **Propósito**: destilar la guía de estudio que enseña a escribir el informe que describe una solución de software —arquitectura, despliegue y resolución de requisitos funcionales y no funcionales— y su plantilla formal, para que un agente responda las preguntas del dominio sin abrir los 30 archivos y sepa cuál abrir para el detalle.
+>
+> **Fuente primaria**: `Guides/Despliegue/Documentacion-Informe-Despliegue/` (30 archivos Markdown, 5348 líneas, todos `status: vigente`, `origin: ia-assisted`, `last_review: 2026-07-21`).
+>
+> **Vigencia**: ia-db 3.0 · Lab-Documentos main ed622b1 (2026-12-09) · generado 2026-12-10
 
-Convención de rutas de este índice: `IDS/` abrevia
-`Guides/Despliegue/Documentacion-Informe-Despliegue/` (relativo a `Lab-Documentos/`). Toda otra
-ruta se da completa desde `Lab-Documentos/`.
+## §1 En una pantalla
 
----
+| Pregunta | Respuesta corta | Dónde |
+|---|---|---|
+| ¿Qué es la guía? | Cuerpo formativo para redactar **un informe transversal** que sintetiza arquitectura, despliegue y resolución de RF/RNF, más un modelo formal listo para presentar | `Guides/Despliegue/Documentacion-Informe-Despliegue/README.md#L16-L20` |
+| ¿Qué pedido la origina? | «contar con un documento que describa la solución propuesta en términos de arquitectura, despliegue y resolución de requisitos…» (cae en `ESC-2`) | `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Escenarios.md#L22-L26` |
+| ¿Con qué ejemplo? | Un único **sistema de gestión de audiencias** en el borde (`CTX-3`): grabación por terminal, operación con el centro caído, subida diferida de videos; .NET 10, ASP.NET Core, Blazor, Worker Services, PostgreSQL | `Guides/Despliegue/Documentacion-Informe-Despliegue/README.md#L24` |
+| ¿Cómo está armada? | Marco (4 escenarios, 4 contextos, 8 actores, convenciones) → mapa conceptual → 5 familias (10 naturaleza, 20 arquitectura, 30 despliegue, 40 requisitos, 50 redacción) → anexos | `Guides/Despliegue/Documentacion-Informe-Despliegue/README.md#L40-L116` |
+| ¿Cuál es la idea central? | El informe es **transversal, sintético y orientado a una decisión**; contiene una descripción de arquitectura según ISO/IEC/IEEE 42010 pero no se agota en ella | `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Que-es-y-que-no-es.md#L28-L34` |
+| ¿Qué corrige del material corriente? | 25010:2023 tiene **nueve** características (Safety nueva; Usability→Interaction Capability, Portability→Flexibility); arc42 y C4 son marcos con licencia CC, no normas; «solución» sólo se define con TOGAF | `Guides/Despliegue/Documentacion-Informe-Despliegue/README.md#L175` |
+| ¿Dónde está la plantilla? | `ANEXO-PLANTILLA`: frontmatter del informe y 13 secciones comentadas con propósito, contenido, preguntas guía y frase de referencia | `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Plantilla-del-Informe.md#L32-L213` |
+| ¿Qué NO hace? | No reescribe SAD, SRS, Deployment Guide ni ADR (guía hermana, ver 01); no enseña .NET; no prescribe proceso | `Guides/Despliegue/Documentacion-Informe-Despliegue/README.md#L150-L154` |
 
-## En una pantalla
+Tres entradas de uso declaradas: **aprender** (leer en el orden de los directorios), **escribir ya** (mapa conceptual + plantilla), **evaluar uno ajeno** (lista de verificación + «Criterios de calidad» de cada tema) — `Guides/Despliegue/Documentacion-Informe-Despliegue/README.md#L28-L36`.
 
-- **Qué es**: guía formativa con dos objetivos declarados (`IDS/README.md` §Resumen ejecutivo):
-  **formar criterio de redacción** (toda la guía) y ofrecer **un modelo formal de documento**
-  (`IDS/99-Anexos/Plantilla-del-Informe.md`, `ANEXO-PLANTILLA`).
-- **Disparador**: un pedido real citado en `IDS/00-Marco-de-Referencia/Escenarios.md` —«contar con
-  un documento que describa la solución propuesta en términos de arquitectura, despliegue y
-  resolución de requisitos funcionales y no funcionales»—, que la guía ubica en `ESC-2`.
-- **Definición operativa** (`TEM-QUE-ES`): documento **transversal** (cruza análisis, arquitectura
-  y operativa), **sintético** (referencia en vez de reproducir) y **orientado a una decisión**
-  (integrarse, aprobar, auditar, heredar). Sin cualquiera de los tres rasgos «es otra cosa».
-- **No es** un SAD, un SRS, una Deployment Guide ni un manual de usuario: los **compone** y los
-  referencia a la guía hermana de documentación técnica.
-- **Dominio de ejemplo único**: **sistema de gestión de audiencias** distribuido en el borde
-  (`CTX-3`): escritorio + Worker por terminal, backend central, frontend Blazor, servidor de
-  archivos FTP o tus, PostgreSQL. Ejemplos **sintéticos**, declarados como tales.
-- **Stack de referencia** (`MARCO-CONVENCIONES` §Vocabulario): .NET 10 (LTS), C#, ASP.NET Core,
-  Blazor *interactive server*, WPF/WinForms/.NET MAUI, Worker Services, PostgreSQL vía Npgsql.
-- **Correcciones de fondo** que la guía impone (README §Estado y verificación):
-  ISO/IEC 25010:**2023** tiene **nueve** características (*Usability*→*Interaction Capability*,
-  *Portability*→*Flexibility*, nueva *Safety*); **arc42 y C4 son marcos con licencia CC, no
-  normas**; la única definición citada de «arquitectura de solución» es la de **TOGAF** (`G-03`).
-- **Estado**: los 30 documentos `status: vigente`, `origin: ia-assisted`, `confidence: alta`,
-  `last_review: 2026-07-21`. El contenido no cambió desde la ia-db anterior: sólo se **movió**
-  de `Guides/Documentacion-Informe-Despliegue/` a `Guides/Despliegue/…` (commit 9162e07,
-  2026-09-28, renombre puro) — y ese movimiento rompió los enlaces a guías hermanas (ver
-  [Hallazgos](#hallazgos-del-dominio)).
+Ruta de lectura en cuatro tramos (1 marco y mapa, el único obligatorio; 2 familia 10; 3 familias 20, 30 y 40; 4 familia 50 y anexos) y rutas cortas por rol — `Guides/Despliegue/Documentacion-Informe-Despliegue/README.md#L120-L144`:
 
----
+| Rol | Ruta corta |
+|---|---|
+| Arquitecto que escribe (`ACT-01`) | Tramo 1 → familia 10 → plantilla → familias 20/30/40 → familia 50 |
+| Responsable de despliegue (`ACT-04`) | Tramo 1 → familia 30 → topología y distribución → operación |
+| Solicitante técnico o evaluador (`ACT-03`, `ACT-08`) | Mapa → `TEM-QUE-ES` → lista de verificación → criterios de calidad de cada tema |
+| Analista de requisitos (`ACT-05`) | Tramo 1 → familia 40 → `TEM-RNF` → plantilla |
 
-## Inventario de documentos
+## §2 Inventario
 
-Los archivos no llevan campo `version`; la vigencia se lee de `status` + `last_review`. Todos:
-`status: vigente`, `last_review: 2026-07-21`, `audience: [humano, agente]`.
+### §2.1 Árbol con cantidades (`wc -l` en ed622b1)
 
-| Ruta (desde `Lab-Documentos/`) | `doc_id` | `doc_type` | Líneas |
-|---|---|---|---:|
-| `IDS/README.md` | `GUIA-INDICE` | indice | 175 |
-| `IDS/00-Marco-de-Referencia/Escenarios.md` | `MARCO-ESCENARIOS` | marco-de-referencia | 177 |
-| `IDS/00-Marco-de-Referencia/Contextos.md` | `MARCO-CONTEXTOS` | marco-de-referencia | 175 |
-| `IDS/00-Marco-de-Referencia/Actores.md` | `MARCO-ACTORES` | marco-de-referencia | 119 |
-| `IDS/00-Marco-de-Referencia/Convenciones.md` | `MARCO-CONVENCIONES` | marco-de-referencia | 161 |
-| `IDS/01-Mapa-Conceptual/Mapa-Conceptual.md` | `MAPA-CONCEPTUAL` | mapa | 106 |
-| `IDS/10-Naturaleza-del-Informe/README.md` | `FAM-NAT` | familia | 69 |
-| `IDS/10-Naturaleza-del-Informe/Que-es-y-que-no-es.md` | `TEM-QUE-ES` | tema | 237 |
-| `IDS/10-Naturaleza-del-Informe/Estandares-y-Marcos.md` | `TEM-ESTANDARES` | tema | 220 |
-| `IDS/10-Naturaleza-del-Informe/Audiencia-y-Proposito.md` | `TEM-AUDIENCIA` | tema | 243 |
-| `IDS/20-Arquitectura/README.md` | `FAM-ARQ` | familia | 80 |
-| `IDS/20-Arquitectura/Vista-de-Componentes.md` | `TEM-COMPONENTES` | tema | 233 |
-| `IDS/20-Arquitectura/Vistas-y-Diagramas.md` | `TEM-VISTAS` | tema | 246 |
-| `IDS/20-Arquitectura/Decisiones-de-Arquitectura.md` | `TEM-DECISIONES` | tema | 224 |
-| `IDS/30-Despliegue/README.md` | `FAM-DESP` | familia | 72 |
-| `IDS/30-Despliegue/Topologia-y-Entornos.md` | `TEM-TOPOLOGIA` | tema | 237 |
-| `IDS/30-Despliegue/Distribucion-e-Instalacion.md` | `TEM-DISTRIBUCION` | tema | 220 |
-| `IDS/30-Despliegue/Operacion-y-Resiliencia.md` | `TEM-OPERACION` | tema | 259 |
-| `IDS/40-Requisitos/README.md` | `FAM-REQ` | familia | 71 |
-| `IDS/40-Requisitos/Requisitos-Funcionales.md` | `TEM-RF` | tema | 200 |
-| `IDS/40-Requisitos/Requisitos-No-Funcionales.md` | `TEM-RNF` | tema | 269 |
-| `IDS/50-Redaccion/README.md` | `FAM-RED` | familia | 81 |
-| `IDS/50-Redaccion/Estructura-del-Documento.md` | `TEM-ESTRUCTURA` | tema | 266 |
-| `IDS/50-Redaccion/Criterio-de-Redaccion.md` | `TEM-CRITERIO` | tema | 242 |
-| `IDS/50-Redaccion/Errores-Frecuentes.md` | `TEM-ERRORES` | tema | 256 |
-| `IDS/99-Anexos/Plantilla-del-Informe.md` | `ANEXO-PLANTILLA` | anexo | 232 |
-| `IDS/99-Anexos/Glosario.md` | `ANEXO-GLOSARIO` | anexo | 87 |
-| `IDS/99-Anexos/Lista-de-Verificacion.md` | `ANEXO-CHECK` | anexo | 114 |
-| `IDS/99-Anexos/Referencias.md` | `ANEXO-REFERENCIAS` | anexo | 198 |
-| `IDS/99-Anexos/Pendientes.md` | `ANEXO-PENDIENTES` | anexo | 79 |
-
-Los subtotales por bloque de `IDS/README.md` §Estado (632 · 106 · 769 · 783 · 788 · 540 · 845 ·
-710) coinciden con el recuento actual; `doc_id` únicos, sin duplicados.
-
----
-
-## Estructura de la guía
-
-```mermaid
-flowchart LR
-    M["00 Marco<br/>ESC · CTX · ACT · convenciones"] --> MAP["01 Mapa conceptual<br/>tablas de entrada"]
-    MAP --> N["10 Naturaleza<br/>¿qué es y para quién?"]
-    N --> A["20 Arquitectura<br/>¿cómo está organizada?"]
-    N --> D["30 Despliegue<br/>¿dónde corre, cómo se instala y opera?"]
-    N --> R["40 Requisitos<br/>¿resuelve lo que debe?"]
-    A & D & R --> RED["50 Redacción<br/>¿con qué criterio se escribe?"]
-    RED --> AX["99 Anexos<br/>plantilla · glosario · check · refs · pendientes"]
+```text
+Guides/Despliegue/Documentacion-Informe-Despliegue/      30 archivos · 5348 líneas
+├── README.md                                             175   índice GUIA-INDICE
+├── 00-Marco-de-Referencia/                               632   (4)
+│   ├── Escenarios.md        177   MARCO-ESCENARIOS
+│   ├── Contextos.md         175   MARCO-CONTEXTOS
+│   ├── Convenciones.md      161   MARCO-CONVENCIONES
+│   └── Actores.md           119   MARCO-ACTORES
+├── 01-Mapa-Conceptual/Mapa-Conceptual.md                 106   MAPA-CONCEPTUAL
+├── 10-Naturaleza-del-Informe/                            769   (4)  FAM-NAT
+│   ├── README.md             69
+│   ├── Que-es-y-que-no-es.md 237  TEM-QUE-ES
+│   ├── Estandares-y-Marcos.md 220 TEM-ESTANDARES
+│   └── Audiencia-y-Proposito.md 243 TEM-AUDIENCIA
+├── 20-Arquitectura/                                      783   (4)  FAM-ARQ
+│   ├── README.md             80
+│   ├── Vista-de-Componentes.md 233 TEM-COMPONENTES
+│   ├── Vistas-y-Diagramas.md 246  TEM-VISTAS
+│   └── Decisiones-de-Arquitectura.md 224 TEM-DECISIONES
+├── 30-Despliegue/                                        788   (4)  FAM-DESP
+│   ├── README.md             72
+│   ├── Topologia-y-Entornos.md 237 TEM-TOPOLOGIA
+│   ├── Distribucion-e-Instalacion.md 220 TEM-DISTRIBUCION
+│   └── Operacion-y-Resiliencia.md 259 TEM-OPERACION
+├── 40-Requisitos/                                        540   (3)  FAM-REQ
+│   ├── README.md             71
+│   ├── Requisitos-Funcionales.md 200 TEM-RF
+│   └── Requisitos-No-Funcionales.md 269 TEM-RNF
+├── 50-Redaccion/                                         845   (4)  FAM-RED
+│   ├── README.md             81
+│   ├── Estructura-del-Documento.md 266 TEM-ESTRUCTURA
+│   ├── Criterio-de-Redaccion.md 242 TEM-CRITERIO
+│   └── Errores-Frecuentes.md 256  TEM-ERRORES
+└── 99-Anexos/                                            710   (5)
+    ├── Plantilla-del-Informe.md 232 ANEXO-PLANTILLA
+    ├── Referencias.md        198  ANEXO-REFERENCIAS
+    ├── Lista-de-Verificacion.md 114 ANEXO-CHECK
+    ├── Glosario.md            87  ANEXO-GLOSARIO
+    └── Pendientes.md          79  ANEXO-PENDIENTES
 ```
 
-Orden de directorios = orden de lectura (`IDS/README.md` §Ruta de lectura sugerida, cuatro
-tramos; el **tramo 1 —marco y mapa— es el único obligatorio**).
+### §2.2 Datos del cuerpo
 
-### Marco de referencia (`IDS/00-Marco-de-Referencia/`)
+| Medida | Valor | Cómo se obtuvo |
+|---|---:|---|
+| Archivos / líneas | 30 / 5348 | `wc -l` sobre los 30 archivos en ed622b1; la tabla del README da «≈5 400» y no cuenta las 175 líneas del propio README (`Guides/Despliegue/Documentacion-Informe-Despliegue/README.md#L160-L171`) |
+| Bloques Mermaid | 23 (22 fuera del README + 1 en el README) | `grep -r '```mermaid'` en la copia |
+| Referencias con ID | 26: `N-01`..`N-18`, `G-01`..`G-04`, `O-01`, `F-01`, `F-02`, `P-01` | filas de las tablas de `ANEXO-REFERENCIAS` |
+| Términos de glosario | 36 (39 filas `^| ` menos los 3 encabezados de bloque) | `grep -c '^| '` en `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Glosario.md#L22-L78` |
+| Historia git de la carpeta | 1 commit en la ruta actual: `82b2fe1` 2026-09-28, «reorganización de Guides/ por categoría» (la movió); con `--follow` sobre el README aparece además `f94a981` 2026-09-13 | `git log ed622b1 -- <carpeta>` |
+| Frontmatter | 30 de 30 con `status: vigente`, `origin: ia-assisted`, `confidence: alta`, `last_review: 2026-07-21`; ninguno lleva campo `version` (el esquema no lo prevé); `doc_id` sin duplicados | grep de los campos; esquema en `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Convenciones.md#L40-L58` |
 
-| Eje | Valores | Fuente |
+## §3 Mapa de la estructura interna (qué responde cada documento)
+
+### §3.1 Marco de referencia y mapa
+
+| Documento | Pregunta que responde | Extracto útil |
 |---|---|---|
-| Escenario `ESC-` (desde dónde se escribe) | `ESC-1` en diseño · `ESC-2` construida · `ESC-3` en evolución/migración · `ESC-4` evaluación de una solución ajena | `Escenarios.md` |
-| Contexto `CTX-` (forma de despliegue) | `CTX-1` monolito desplegable único · `CTX-2` cliente-servidor distribuido · `CTX-3` distribuido en el borde · `CTX-4` servicios distribuidos en infraestructura controlada | `Contextos.md` |
-| Actor `ACT-` | `01` arquitecto · `02` desarrollador/líder técnico · `03` solicitante técnico · `04` despliegue y operación · `05` analista de requisitos/PO · `06` patrocinador/decisor · `07` redactor técnico · `08` auditor/calidad | `Actores.md` |
-| Convenciones | IDs, frontmatter, estructura de documento temático, **cuatro niveles de autoridad**, idioma, estilo | `Convenciones.md` |
+| `MARCO-ESCENARIOS` | ¿Desde qué situación se escribe? | Tabla comparativa ESC-1..4 `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Escenarios.md#L109-L118` |
+| `MARCO-CONTEXTOS` | ¿Qué forma arquitectónica tiene el sistema? | Ejemplo de audiencias `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Contextos.md#L77-L117`; tabla CTX-1..4 `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Contextos.md#L129-L138` |
+| `MARCO-ACTORES` | ¿Quién produce, aporta, consume y aprueba cada sección? | Matriz P/C/A/V `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Actores.md#L62-L77` |
+| `MARCO-CONVENCIONES` | IDs, frontmatter, estructura de siete partes, niveles de autoridad, frontera con la guía hermana (lo común a las guías: ver 14) | `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Convenciones.md#L24-L99`, `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Convenciones.md#L131-L155` |
+| `MAPA-CONCEPTUAL` | «Estoy acá, ¿qué leo?» por escenario, contexto y parte del informe; cruce escenario × parte | `Guides/Despliegue/Documentacion-Informe-Despliegue/01-Mapa-Conceptual/Mapa-Conceptual.md#L35-L91` |
 
-Escenarios se distinguen por dos variables: **cuánto de la solución existe** y **quién decide**
-(`Escenarios.md` §Por qué cuatro). Resumen de su tabla comparativa:
+### §3.2 Familias temáticas
 
-| | `ESC-1` | `ESC-2` | `ESC-3` | `ESC-4` |
-|---|---|---|---|---|
-| Lo afirmado es | intención fundamentada | hecho verificable | contraste actual→objetivo | juicio sobre lo ajeno |
-| Riesgo dominante | hipótesis como hechos | intención en vez de realidad | vender el destino sin costear el viaje | premiar forma sobre fondo |
-| Vista de despliegue | prevista | real | doble | observada o ausente |
-
-Transición clave: **todo `ESC-1` termina en `ESC-2`** — diseñar el informe de diseño para que
-viva como *as-built* (`Escenarios.md` §Cómo se combinan).
-
-Contextos, por peso en el informe (`Contextos.md` §Tabla comparativa y
-`Mapa-Conceptual.md` §Tabla de entrada por contexto):
-
-| Contexto | Dificultad | Peso arq. · despl. · req. | Riesgo de redacción |
-|---|---|---|---|
-| `CTX-1` | arquitectura interna | **alto** · bajo · medio | describir carpetas |
-| `CTX-2` | contratos entre nodos | medio · **medio** · medio | olvidar contratos |
-| `CTX-3` | instalación por terminal + operación degradada | medio · **alto** · **alto** | subestimar instalación y resiliencia |
-| `CTX-4` | jerarquía de componentes, consistencia distribuida | **alto** · alto · alto | aplanar (todo con igual detalle) |
-
-`Actores.md` aporta además la **matriz P/C/A/V** por sección del informe, «el error de actor más
-común» (escribir para uno mismo; el simétrico: escribir todo para `ACT-06`) y la **ficha de
-audiencia**.
-
-### Mapa conceptual (`IDS/01-Mapa-Conceptual/Mapa-Conceptual.md`)
-
-Cuatro tablas: entrada **por escenario** (qué resolver primero y qué leer), **por contexto**
-(peso relativo), **por parte del informe** (documento + marco que la respalda) y **cruce
-escenario × parte** (tono que corresponde). Es la puerta para «escribir un informe ahora».
-
-### Familias temáticas
-
-| Familia | `doc_id` | Documento | Responde |
-|---|---|---|---|
-| 10 Naturaleza | `TEM-QUE-ES` | `Que-es-y-que-no-es.md` | Definición, qué no es; lugar en el catálogo de siete familias; relación con 42010 («contiene una AD, y algo más») |
-| | `TEM-ESTANDARES` | `Estandares-y-Marcos.md` | Autoridad de 42010, 4+1, arc42, C4, TOGAF; viewpoint vs view; **mapa parte del informe ↔ referentes** |
-| | `TEM-AUDIENCIA` | `Audiencia-y-Proposito.md` | Estratificación en tres capas; cómo el propósito (integrarse/auditar/heredar) cambia qué incluir |
-| 20 Arquitectura | `TEM-COMPONENTES` | `Vista-de-Componentes.md` | Granularidad *container* de C4; tres tipos de límite; tabla y diagrama de componentes |
-| | `TEM-VISTAS` | `Vistas-y-Diagramas.md` | Qué vista responde qué pregunta; **cuatro diagramas recomendados** (contexto, componentes, despliegue, 1–2 flujos) |
-| | `TEM-DECISIONES` | `Decisiones-de-Arquitectura.md` | ADR embebido vs externo; formato compacto de cuatro campos; trade-off vs preferencia |
-| 30 Despliegue | `TEM-TOPOLOGIA` | `Topologia-y-Entornos.md` | Nodos, artefactos, diagrama de despliegue; entornos dev/staging/prod |
-| | `TEM-DISTRIBUCION` | `Distribucion-e-Instalacion.md` | Hosting y empaquetado .NET (Kestrel/proxy, Worker, contenedor, MSIX/ClickOnce); FDD vs SCD por componente |
-| | `TEM-OPERACION` | `Operacion-y-Resiliencia.md` | Operación degradada, recuperabilidad, cola diferida; **FTP vs tus**; flujo de subida de punta a punta |
-| 40 Requisitos | `TEM-RF` | `Requisitos-Funcionales.md` | Tabla de trazabilidad RF → componente → cómo → **evidencia**; referenciar sin re-especificar el SRS |
-| | `TEM-RNF` | `Requisitos-No-Funcionales.md` | Las nueve características de 25010:2023 con subcaracterísticas y su autoridad; tabla de RNF medibles |
-| 50 Redacción | `TEM-ESTRUCTURA` | `Estructura-del-Documento.md` | Modelo de **diez** secciones en tres estratos, con trazabilidad a 42010 |
-| | `TEM-CRITERIO` | `Criterio-de-Redaccion.md` | La voz (hechos, ritmo, sin relleno, prosa); tiempo verbal; frases «así no / así sí» |
-| | `TEM-ERRORES` | `Errores-Frecuentes.md` | Catálogo de **nueve antipatrones** con síntoma y corrección |
-
-Cada familia tiene su `README.md` (`FAM-*`) con «la pregunta que responde», documentos, relación
-con las demás familias y «qué se lleva el lector».
-
-**Estructura fija de cada documento temático** (`MARCO-CONVENCIONES` §Estructura, tomada del
-Profile `Study-Guide-Documentation`): resumen ejecutivo → definición (qué es / qué no es) →
-aplicación por escenario (`ESC-1..4`, y qué cambia por `CTX-1..4`) → ejemplos concretos →
-preguntas guía → criterios de calidad → anexo (plantilla o lista). Variante única: la familia 50
-reemplaza los ejemplos por **frases de referencia** «así no / así sí».
-
-### Anexos (`IDS/99-Anexos/`)
-
-| Archivo | `doc_id` | Contenido |
+| Familia · ID | Documento | Qué responde |
 |---|---|---|
-| `Plantilla-del-Informe.md` | `ANEXO-PLANTILLA` | Frontmatter del informe + **13 secciones** con propósito, contenido, preguntas guía y frase de referencia; lista YAML de verificación |
-| `Glosario.md` | `ANEXO-GLOSARIO` | Término canónico, definición, alias/inglés **y fuente** (tres bloques) + nota sobre pares confundidos |
-| `Lista-de-Verificacion.md` | `ANEXO-CHECK` | Revisión general (G1–G8), por sección de la plantilla, condicional por escenario y por contexto; **bloque YAML para agentes** |
-| `Referencias.md` | `ANEXO-REFERENCIAS` | Fuentes en cinco niveles (`N-`, `G-`, `O-`, `F-`, `P-`), verificadas el 2026-07-21; §6 linaje; §7 no verificadas |
-| `Pendientes.md` | `ANEXO-PENDIENTES` | Estado por bloque (todo «Completo»), fuentes sin verificar, convenciones sin fijar, extensiones posibles, registro de revisión |
+| 10 `FAM-NAT` | `TEM-QUE-ES` | Definición del informe, qué no es (SAD, SRS, Deployment Guide, manual), relación con 42010 |
+| | `TEM-ESTANDARES` | Los cinco referentes por autoridad y el **mapa central** parte del informe ↔ 42010 / 4+1 / arc42 / C4 |
+| | `TEM-AUDIENCIA` | Estratificación en tres capas y cómo el propósito (integrarse, auditar, heredar) cambia qué incluir |
+| 20 `FAM-ARQ` | `TEM-COMPONENTES` | Componentes con responsabilidad; granularidad *container* de C4; no la estructura de carpetas |
+| | `TEM-VISTAS` | Qué diagramas lleva el informe (contexto, componentes, despliegue, 1–2 flujos) |
+| | `TEM-DECISIONES` | ADR embebido de cuatro campos; 3 a 5 decisiones estructurantes; el resto se remite al ADR |
+| 30 `FAM-DESP` | `TEM-TOPOLOGIA` | Nodos y artefactos (UML), diagrama de despliegue, entornos |
+| | `TEM-DISTRIBUCION` | Hosting y empaquetado .NET por componente; FDD frente a SCD; instalación por terminal |
+| | `TEM-OPERACION` | Operación degradada, recuperabilidad y cola diferida; FTP frente a tus |
+| 40 `FAM-REQ` | `TEM-RF` | Trazabilidad requisito → mecanismo, sólo de los significativos, con IDs del SRS |
+| | `TEM-RNF` | Las nueve características de 25010:2023, RNF medibles, mecanismo y medida |
+| 50 `FAM-RED` | `TEM-ESTRUCTURA` | Modelo de diez secciones en tres estratos y su trazabilidad a 42010 |
+| | `TEM-CRITERIO` | La voz (hechos, ritmo, sin relleno, prosa) y frases «así no / así sí» |
+| | `TEM-ERRORES` | Catálogo de nueve antipatrones con síntoma y corrección |
 
----
+Cada familia tiene un `README.md` con su ID (`FAM-NAT`, `FAM-ARQ`, `FAM-DESP`, `FAM-REQ`, `FAM-RED`). Los temáticos siguen la estructura de siete partes común a las guías de estudio (ver 14); lo propio de este dominio es que la familia 50 cambia los ejemplos por pares «así no / así sí» — `Guides/Despliegue/Documentacion-Informe-Despliegue/50-Redaccion/README.md#L38-L42`.
 
-## La plantilla del informe (`ANEXO-PLANTILLA`)
+### §3.3 Anexos
 
-Frontmatter propio del informe (no el de la guía): `titulo`, `version`, `fecha`, `estado`
-(borrador · en revisión · aprobado), `autor`, `destinatario`, `escenario: ESC-?`,
-`contexto: CTX-?`, `sistema_verificado_contra`, `alcance.incluye/excluye`.
+| Anexo | Qué contiene | Cita |
+|---|---|---|
+| `ANEXO-PLANTILLA` | Frontmatter YAML del informe + 13 secciones con propósito, contenido, preguntas guía y frase de referencia | `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Plantilla-del-Informe.md#L32-L213` |
+| `ANEXO-CHECK` | Revisión general, por sección (las 13 de la plantilla), por escenario, por contexto, y un **bloque YAML para agentes** | `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Lista-de-Verificacion.md#L24-L114` |
+| `ANEXO-REFERENCIAS` | 26 fuentes en cinco prefijos (N, G, O, F, P), linaje y fuentes no verificadas | `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Referencias.md#L24-L198` |
+| `ANEXO-GLOSARIO` | 36 términos en tres bloques (informe y marco, requisitos y calidad, despliegue y .NET) y tres pares confundibles | `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Glosario.md#L22-L87` |
+| `ANEXO-PENDIENTES` | Estado (todo «Completo»), fuentes sin verificar, convenciones sin fijar, extensiones no abordadas, registro de revisión | `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Pendientes.md#L22-L79` |
 
-| # | Sección | Tema que cita la plantilla | Referente citado |
-|---|---|---|---|
-| 1 | Resumen ejecutivo (para `ACT-06`; se escribe último) | — | criterio propio (anexo §Resumen) |
-| 2 | Introducción y alcance | — | — |
-| 3 | Contexto y objetivos (*stakeholders*, *concerns*, diagrama de contexto) | — | `N-01`, C4 contexto |
-| 4 | Visión general de la arquitectura | — | arc42 §4, C4 *Container* |
-| 5 | Vista de componentes | `TEM-COMPONENTES` | — |
-| 6 | Vistas y comportamiento (`sequenceDiagram`) | `TEM-VISTAS`, `TEM-OPERACION` | 4+1, C4 |
-| 7 | Vista de despliegue | `TEM-TOPOLOGIA`, `TEM-DISTRIBUCION` | `N-07` UML, C4 *deployment* |
-| 8 | Operación y resiliencia | `TEM-OPERACION` | — |
-| 9 | Resolución de RF (`RF-`) | `TEM-RF` | — |
-| 10 | Resolución de RNF (`RNF-`, medibles) | `TEM-RNF` | `N-04` 25010:2023 |
-| 11 | Decisiones y trade-offs | `TEM-DECISIONES` | `N-01` decisión + *rationale* |
-| 12 | Riesgos y pendientes | — | arc42 §11 |
-| 13 | Anexos del informe | — | — |
+## §4 Conceptos y decisiones clave
 
-Reglas de uso: si una sección no aplica, **se conserva el título y se explica en una línea**; el
-orden sirve tal cual a `ESC-2`; en `ESC-1` cada sección marca *decidido / propuesto / por
-confirmar*; en `ESC-3` arquitectura y despliegue se desdoblan en actual / objetivo. El campo de
-verificación que «más informes reprueba» es `cada_RNF_tiene_metrica`.
+### §4.1 Qué es el informe (y qué no)
 
-> Ojo: la plantilla (13 secciones, requisitos en 9–10) **no coincide** con el modelo de
-> `TEM-ESTRUCTURA` (10 secciones, requisitos en la 3, antes de la arquitectura), aunque la
-> plantilla dice que «el fundamento de por qué este orden se explica en `TEM-ESTRUCTURA`». Ver
-> hallazgo H2.
+- **Definición**: documento transversal que sintetiza en una sola pieza la arquitectura, el despliegue y la resolución de requisitos, dirigido a un lector que quiere comprender el enfoque para decidir. Tres rasgos indispensables: transversal, sintético, orientado a una decisión — `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Que-es-y-que-no-es.md#L28-L34`.
+- **Problema que resuelve**: integración de vistas para una decisión; un SAD, un SRS y una Deployment Guide leídos por separado no responden «¿cómo se sostiene esto en conjunto?» — `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Que-es-y-que-no-es.md#L36-L40`.
+- **No es**: SAD completo (lo referencia), SRS (cruza, no cataloga), Deployment Guide (mapa, no instructivo), manual de usuario — `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Que-es-y-que-no-es.md#L42-L52`.
+- **Relación con 42010**: el informe *contiene* una AD conforme a `N-01` y además responde «¿dónde corre?» y «¿cómo resuelve sus requisitos?» — `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Que-es-y-que-no-es.md#L90-L98`.
+- **Situación en el catálogo de siete familias**: intersección de Análisis (2), Arquitectura (3) y Operativa (5); Desarrollo y Usuarios fuera de alcance — `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Convenciones.md#L139-L155`.
 
----
+### §4.2 Escenarios × contextos (los dos ejes de todo el cuerpo)
 
-## Conceptos y decisiones clave
-
-### Los cuatro niveles de autoridad (`MARCO-CONVENCIONES` §Los cuatro niveles)
-
-| Nivel | Qué es | Marca en el texto | Prefijo en `ANEXO-REFERENCIAS` |
-|---|---|---|---|
-| Normativo | ISO/IEC/IEEE, RFC, OMG, doc. oficial Microsoft | designación exacta + año | `N-xx` |
-| Marco o guía de organización | arc42, C4, TOGAF, SAD de RUP | «arc42 propone…» | `G-xx` (y `O-xx` obras) |
-| Convención de facto | práctica dominante sin especificación | se declara + evidencia | `F-xx` (y `P-xx` plataformas) |
-| Criterio propio | recomendación discutible de la guía | «esta guía recomienda» | — |
-
-Es «la convención más importante de la guía»: el error de citación más frecuente es tratar una
-plantilla popular (arc42) como norma.
-
-### Mapa parte del informe ↔ referentes (`TEM-ESTANDARES` §El mapa central)
-
-| Parte | `N-01` 42010 | `O-01` 4+1 | `G-01` arc42 | `G-02` C4 |
+| | `ESC-1` En diseño | `ESC-2` Construida | `ESC-3` En evolución | `ESC-4` Evaluación |
 |---|---|---|---|---|
-| Objetivos y alcance | *concerns* de *stakeholders* | escenarios (parcial) | §1 + §3 | System Context |
-| Componentes | *view* estructural | lógica; desarrollo | §5 | Container, Component |
-| Comportamiento | *view* dinámica | de proceso | §6 | dinámico (suplementario) |
-| Despliegue | *view* física | física | §7 | despliegue (suplementario) |
-| RNF | *concerns* de calidad | atributos de la vista de proceso | §10 | — |
-| Decisiones | decisiones + *rationale* | — | §9 | — |
-| Consistencia | *correspondences* | coherencia entre vistas | transversal | — |
+| Lo afirmado | Intención fundamentada | Hecho verificable | Contraste actual→objetivo | Juicio sobre lo ajeno |
+| Riesgo dominante | Hipótesis como hechos | Intención en vez de realidad | Vender el destino sin costear el viaje | Premiar la forma |
+| Vista de despliegue | Prevista | Real | Doble | Observada o ausente |
 
-Lecturas que la guía remarca: C4 **no cubre calidad ni decisiones** (arc42 lo complementa); el
-despliegue es la parte con genealogía más sólida y la más descuidada; las *correspondences* son
-el requisito normativo que peor se cumple. Además: 42010 fija **qué** debe contener una AD, no
-procesos ni notaciones; *viewpoint* es la convención, *view* su aplicación al sistema.
+Fuente: `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Escenarios.md#L109-L118`. Los escenarios se combinan; la transición típica es ESC-1 → ESC-2, y diseñar el informe de diseño pensando en el as-built ahorra reescribirlo — `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Escenarios.md#L122-L135`.
 
-### Decisiones de diseño de la guía (criterio propio declarado)
+| | `CTX-1` Monolito | `CTX-2` Cliente-servidor | `CTX-3` Borde distribuido | `CTX-4` Multiservicio |
+|---|---|---|---|---|
+| Peso del despliegue | Bajo | Medio | Alto | Alto |
+| Operación offline | No aplica | A veces | Requisito central | Rara vez |
+| Riesgo de redacción | Carpetas en vez de arquitectura | Olvidar contratos | Subestimar instalación y resiliencia | Aplanar: todo con igual detalle |
+| Diagramas útiles | Capas | Componentes + despliegue | Despliegue detallado + flujos | Niveles de zoom C4 |
 
-| Decisión | Dónde |
-|---|---|
-| El informe **contiene** una AD de 42010 pero agrega despliegue y cruce de requisitos | `TEM-QUE-ES` §Relación con `N-01` |
-| Vive en la intersección de las familias 2 (Análisis), 3 (Arquitectura) y 5 (Operativa) del catálogo de siete familias | `TEM-QUE-ES`, `MARCO-CONVENCIONES` §Situación en el catálogo |
-| Estratificar: resumen (`ACT-06`) · cuerpo (`ACT-03`) · anexos (`ACT-04`); cada capa se entiende sin las siguientes | `TEM-AUDIENCIA` §La estratificación |
-| Nivel de zoom por defecto: *container* de C4 (no carpetas, no clases) | `TEM-COMPONENTES` §La granularidad útil |
-| Cuatro diagramas típicos; un diagrama que no responde una pregunta del lector sobra | `TEM-VISTAS` §Cómo elegir |
-| Embeber 3–5 decisiones estructurantes en formato compacto (contexto · decisión · alternativas · consecuencias) y referenciar el resto como ADR | `TEM-DECISIONES` §ADR embebido |
-| Requisitos **antes** que la arquitectura; resolución de requisitos como sección propia; arquitectura y despliegue separados | `TEM-ESTRUCTURA` §El modelo propuesto |
-| Elegir protocolo por la propiedad que se necesita (tus por reanudable en enlaces que se cortan) | `TEM-OPERACION` §FTP frente a tus |
-| C4 dibujado con `flowchart` + `subgraph`, no con `C4Context` (experimental, `P-01`) | `MARCO-CONVENCIONES` §Formato de los diagramas |
+Fuente: `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Contextos.md#L129-L138`. Los contextos están ordenados por complejidad de despliegue creciente (`Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Contextos.md#L20`) y se definen **por forma de despliegue**, a diferencia de los de las guías hermanas (por tipo de trabajo en la de documentación técnica, por relación con el consumidor en la de REST) — `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Contextos.md#L142-L146`.
 
-### El sistema de audiencias y sus tres RNF definitorios
+### §4.3 Actores y estratificación
 
-| Comportamiento | Característica `N-04` | Mecanismo | Desarrollo |
-|---|---|---|---|
-| Grabar con el centro caído (`RNF-01`) | Reliability · availability / fault tolerance (borde de Safety) | backend fuera del camino crítico; captura y escritura local | `TEM-OPERACION`, `TEM-RNF` |
-| Recuperar tras caída del escritorio (`RNF-02`) | Reliability · recoverability | estado persistido fuera del proceso del escritorio | ídem |
-| Subir en segundo plano al cerrar (`RNF-03`) | Performance Efficiency · capacity / time behaviour | cola de subida + protocolo reanudable (`F-01`/`N-08`) | ídem |
+- Ocho actores: `ACT-01` arquitecto (autor), `ACT-02` desarrollador, `ACT-03` solicitante técnico (destinatario por defecto), `ACT-04` despliegue y operación, `ACT-05` analista de requisitos o PO, `ACT-06` decisor, `ACT-07` redactor técnico, `ACT-08` auditor — `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Actores.md#L24-L58`.
+- Patrón de la matriz: `ACT-01` produce casi todo, pero casi nada sin un aporte (`A`) de otro; columna de aportes vacía = informe escrito de memoria — `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Actores.md#L75`.
+- Error de actor más común: escribir para uno mismo; el simétrico, escribir todo para el decisor. Antídoto: **estratificar** — `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Actores.md#L79-L85`.
+- Tres capas: resumen ejecutivo (`ACT-06`, se entiende solo), cuerpo técnico (`ACT-03`), anexos (`ACT-04`); cada capa se entiende con las anteriores y no exige las siguientes — `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Audiencia-y-Proposito.md#L69-L96`.
+- El propósito reordena el contenido: «decidir integrarse» → bordes y contratos; «auditar la calidad» → trazabilidad RNF ↔ mecanismo ↔ evidencia; «heredar el mantenimiento» → despliegue, operación degradada, rationale, deuda — `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Audiencia-y-Proposito.md#L98-L110`.
 
-`TEM-RNF` advierte que sólo los nombres de las nueve características, las cinco
-subcaracterísticas de *Safety* y los renombres/altas de 2023 son **verbatim** de 25010:2023; el
-resto de las subcaracterísticas está **reconstruido de la edición 2011**.
+### §4.4 Referentes normativos y marcos (mapa central)
 
-Distribución por componente (`TEM-DISTRIBUCION`, tabla sintética): componentes **de terminal en
-SCD** (MSIX para el escritorio, servicio de Windows con `UseWindowsService()` para el Worker);
-componentes **del centro en FDD** (Kestrel tras Nginx con systemd; Blazor junto al backend).
+| Referente | Nivel | Qué aporta al informe |
+|---|---|---|
+| `N-01` ISO/IEC/IEEE 42010:2022 | Normativo | Qué debe contener una AD (cláusula 6): stakeholders, concerns, viewpoints, views, correspondences, decisiones con rationale; no prescribe notación. Ojo: la propia guía declara que el texto interno de las cláusulas no se leyó (sólo el PDF de muestra) |
+| `O-01` Kruchten 4+1 (1995) | Obra de referencia | Cinco vistas; la **física** es el despliegue |
+| `G-01` arc42 v9 (CC BY-SA 4.0) | Marco | 12 secciones; despliegue = §7, calidad = §10, decisiones = §9 |
+| `G-02` C4 (CC BY 4.0) | Marco | Context → Container → Component → Code; diagrama de despliegue suplementario; no cubre calidad ni rationale |
+| `G-03` TOGAF | Marco | Única definición citada de *Solution Architecture* |
 
-### Catálogo de antipatrones (`TEM-ERRORES` §El catálogo)
+Fuente: `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Estandares-y-Marcos.md#L28-L40`. El mapa parte del informe ↔ referentes y sus tres lecturas (C4 deja huecos que arc42 cubre; el despliegue es la parte con genealogía más sólida y la más descuidada; las *correspondences* son el requisito que peor se cumple) están en `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Estandares-y-Marcos.md#L64-L78`. La distinción punto de vista (convención) / vista (aplicación) de 42010: `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Estandares-y-Marcos.md#L42-L46`.
 
-1 carpetas en vez de arquitectura · 2 intención en vez de realidad · 3 vender el destino sin
-costear el viaje · 4 autoridad sin fuente · 5 muro de detalle sin jerarquía · 6 despliegue
-subestimado · 7 resumen que no se entiende solo · 8 diagrama que no coincide con el texto ·
-9 RNF sin métrica.
+Los cuatro niveles de autoridad (normativo, marco, de facto, criterio propio) los fija `MARCO-CONVENCIONES` y `ANEXO-REFERENCIAS` los proyecta sobre cinco prefijos (`N`, `G`, `O`, `F`, `P`) — `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Referencias.md#L24-L36`. Lo transversal de esa convención va en el índice de convenciones (ver 14). Los IDs de fuente son locales a esta guía: `N-01` es 42010 aquí y otra cosa en otras guías.
 
----
-
-## Fuentes que la guía usa (`ANEXO-REFERENCIAS`)
+El resto de las fuentes, con su estado (según la guía, todas verificadas el 2026-07-21; las ISO sólo contra su PDF de muestra, advertencia en `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Referencias.md#L193`):
 
 | ID | Fuente | Para qué |
 |---|---|---|
-| `N-01` / `N-02` / `N-03` | ISO/IEC/IEEE 42010:2022 · 42020:2019 · 42030:2019 | descripción, procesos y evaluación de arquitectura |
-| `N-04` / `N-05` | ISO/IEC 25010:2023 · 25002:2024 | modelo de calidad (9 características) |
-| `N-06` | ISO/IEC/IEEE 29148:2018 | requisitos (reemplaza IEEE 830-1998) |
-| `N-07` | OMG UML 2.5.1 | nodos y artefactos (despliegue) |
-| `N-08` | RFC 959 (FTP, STD 9) | transferencia de archivos |
-| `N-09`..`N-17` | Microsoft Learn | publicación FDD/SCD, Kestrel/IIS/Nginx, Windows Service, Worker, contenedores sin Docker, MSIX/ClickOnce, MAUI |
-| `N-18` | Npgsql | proveedor PostgreSQL / EF Core |
-| `G-01`..`G-04` | arc42 v9 (CC BY-SA 4.0) · C4 (CC BY 4.0) · TOGAF 9.2 · SAD de RUP | marcos |
-| `O-01` | Kruchten, «4+1», IEEE Software 1995 | origen de «describir por vistas» |
-| `F-01` / `F-02` | tus 1.0.0 · draft-ietf-httpbis-resumable-upload (no es RFC) | subida reanudable |
-| `P-01` | Mermaid, sintaxis C4 (experimental) | por qué no usar `C4Context` |
+| `N-02` / `N-03` | ISO/IEC/IEEE 42020:2019 · 42030:2019 | Procesos y evaluación de arquitectura |
+| `N-04` / `N-05` | ISO/IEC 25010:2023 (2.ª ed., 2023-11) · 25002:2024 | Modelo de calidad de producto; uso de los modelos SQuaRE |
+| `N-06` | ISO/IEC/IEEE 29148:2018 | Requisitos; reemplaza IEEE 830-1998, 1233-1998 y 1362-1998 |
+| `N-07` | OMG UML 2.5.1 (`formal/2017-12-05`) | Nodos y artefactos de la vista de despliegue |
+| `N-09`..`N-17` | Microsoft Learn (las páginas de ASP.NET Core, con el moniker `aspnetcore-10.0`) | Publicación FDD/SCD, Kestrel/IIS/Nginx, servicio de Windows, Worker, contenedor sin Docker, MSIX/ClickOnce, MAUI |
+| `N-18` | Npgsql | Proveedor PostgreSQL y EF Core; no es norma: va en `N` por ser la fuente oficial del proveedor |
+| `G-04` | SAD de RUP | Plantilla histórica organizada por las vistas de 4+1 |
+| `F-02` | `draft-ietf-httpbis-resumable-upload` | Internet-Draft, no RFC; la revisión se reverifica al citar |
+| `P-01` | Mermaid, sintaxis C4 | Marcada experimental: por eso los C4 se dibujan con `flowchart` |
 
-Todas verificadas el 2026-07-21; las ISO **sólo** contra sus PDF de muestra (portada, prólogo,
-alcance, índice). Lo no verificado de primera mano está en `Referencias.md` §7 y
-`Pendientes.md` §Fuentes sin verificar: cláusulas internas de `N-01`..`N-06`, cláusula 19 de
-`N-07`, estructura de `G-04`, la cifra «seis procesos, 37 actividades» de `N-02`, imágenes
-*chiseled*/*distroless* (no están en `N-15`), revisión vigente de `F-02`. **No citar como hechos.**
+Fuente: `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Referencias.md#L40-L172`.
 
----
+### §4.5 Arquitectura en el informe
 
-## Ejemplos y laboratorios
+- **Componentes**: cada uno con nombre que signifique algo, responsabilidad y relaciones; granularidad por defecto = *container* de C4 («algo que necesita estar en ejecución para que el sistema funcione») — `Guides/Despliegue/Documentacion-Informe-Despliegue/20-Arquitectura/Vista-de-Componentes.md#L28-L38`. Antipatrón: listar `Domain`, `Application`, `Infrastructure`… — `Guides/Despliegue/Documentacion-Informe-Despliegue/20-Arquitectura/Vista-de-Componentes.md#L20`.
+- **Diagramas** (criterio propio): contexto, componentes a nivel container, despliegue y uno o dos flujos dinámicos; el nivel de código casi nunca entra; «un diagrama que no responde una pregunta que el lector se hace, sobra» — `Guides/Despliegue/Documentacion-Informe-Despliegue/20-Arquitectura/Vistas-y-Diagramas.md#L62-L80`.
+- **Decisiones**: el informe embebe las 3 a 5 decisiones que dan forma a la solución, en formato compacto de cuatro campos (contexto, decisión, alternativas, consecuencias), y remite el catálogo al ADR; una decisión que no cede nada no merece espacio — `Guides/Despliegue/Documentacion-Informe-Despliegue/20-Arquitectura/Decisiones-de-Arquitectura.md#L34-L54`.
+- Frase rectora tomada de la guía REST (ver 04): «una restricción relajada con su razón registrada es una decisión de arquitectura; sin razón registrada es una omisión» — `Guides/Despliegue/Documentacion-Informe-Despliegue/20-Arquitectura/Decisiones-de-Arquitectura.md#L20`.
 
-No hay código, proyectos ni scripts: los «ejemplos» son **fragmentos de informe sintéticos**
-sobre el sistema de audiencias, embebidos en cada tema (§Ejemplos concretos) o como frases de
-referencia en la familia 50. Los más reutilizables:
+### §4.6 Despliegue en el informe
+
+- **Vista física** = correspondencia software ↔ cómputo; notación UML (`N-07`): *device node*, *execution environment node*, *artifact*, *deployment*, *communication path*. La semántica de la cláusula 19 está parafraseada del índice de la especificación, no leída (la guía lo declara) — `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Topologia-y-Entornos.md#L28-L40`, `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Pendientes.md#L47`.
+- **Entornos**: se describe producción como referencia y se señala en qué difieren desarrollo y prueba; en `CTX-3`, un entorno de prueba sin terminal física **no** valida la resiliencia — `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Topologia-y-Entornos.md#L107-L119`.
+- **Hosting .NET**: Kestrel directo o tras proxy (IIS / Nginx + systemd), Worker Service con `UseWindowsService()`, imágenes OCI con `dotnet publish -t:PublishContainer` sin Docker, escritorio con MSIX/ClickOnce — `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Distribucion-e-Instalacion.md#L63-L75`.
+- **Asimetría FDD/SCD**: centro con FDD (runtime controlado, pipeline único), terminal con SCD (máquina del cliente, actualización distribuida) — `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Distribucion-e-Instalacion.md#L94-L109`.
+- En el borde la instalación es un **procedimiento repetido** (14 salas = 14 instalaciones de cada pieza); el informe describe su forma y decisiones y remite el paso a paso a la Installation Guide — `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Distribucion-e-Instalacion.md#L79-L92`.
+
+### §4.7 Operación y resiliencia (el corazón del ejemplo)
+
+Tres comportamientos que definen el sistema de audiencias, todos narrados con la misma terna **disparador · estado local · reconciliación** — `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Operacion-y-Resiliencia.md#L62-L90`:
+
+| Comportamiento | Disparador | Estado local | Reconciliación |
+|---|---|---|---|
+| Operación degradada | Se pierde el enlace o el backend no responde | La audiencia corre contra estado local; el Worker graba a disco | Eventual; en conflicto gana la terminal |
+| Recuperabilidad | Cae el escritorio | Estado persistido fuera de la memoria del proceso | Al reabrir, ofrece continuar |
+| Cola diferida | Se cierra la audiencia | Videos encolados en cola persistente | Worker sube en segundo plano, reintenta, notifica al backend |
+
+**FTP (`N-08`, RFC 959, STD 9) frente a tus (`F-01`, 1.0.0)**: tus reanuda con `HEAD` + `PATCH` y las cabeceras `Upload-Offset` / `Tus-Resumable`; el draft IETF de subidas reanudables (`F-02`) es un Internet-Draft, no un RFC. Elegir protocolo por la propiedad («los videos son grandes y el enlace se corta»), no por moda — `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Operacion-y-Resiliencia.md#L92-L104`. Diagrama de secuencia de la subida con corte al 80 % y reanudación: `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Operacion-y-Resiliencia.md#L106-L143`. La implementación de tus en el repo es de otro dominio (ver 15).
+
+### §4.8 Requisitos funcionales y no funcionales
+
+- **RF**: `N-06` ISO/IEC/IEEE 29148:2018 separa *Functions* de atributos; el informe **traza, no numera**: IDs `RF-` tomados del SRS, sólo los significativos; inventar IDs crea dos fuentes de verdad — `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-Funcionales.md#L28-L34`. Tabla ejemplo `RF-01`..`RF-05` (requisito → mecanismo → evidencia): `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-Funcionales.md#L95-L99`.
+- **RNF = requisito de calidad medible** en tres partes: característica de `N-04`, enunciado de la condición, criterio de verificación con umbral — `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L30-L34`.
+- **Las nueve características de ISO/IEC 25010:2023**: Functional Suitability, Performance Efficiency, Compatibility, Interaction Capability, Reliability, Security, Maintainability, Flexibility, Safety — `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L36-L52`.
+- **Advertencia de autoridad**: sólo nombres de características, subcaracterísticas de Safety, renombres y altas de 2023 son literales del prólogo; el resto de subcaracterísticas se **reconstruyó desde 2011** y está marcado así — `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L58-L72`.
+- **Safety ≠ Security**: Security protege información; Safety protege del daño en el mundo (en audiencias, no perder una grabación con valor legal es más Safety) — `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L74`.
+- **Atributo ≠ restricción de diseño** (distinción de `N-06`): «recuperar en menos de cinco segundos» se mide contra 25010; «usar PostgreSQL» es restricción de diseño y se justifica en un ADR — `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L90`, `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L230`.
+- **Los tres RNF definitorios del ejemplo**: operar con el centro caído → *Reliability* (availability y fault tolerance) con borde de *Safety* (operational constraint); recuperar tras la caída del escritorio → *Reliability* · recoverability; subir en segundo plano → *Performance Efficiency* (capacity y time behaviour) con apoyo de fault tolerance — `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L131-L166`.
+- Tabla ejemplo `RNF-01`..`RNF-07` (característica, pregunta, requisito, mecanismo): `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L172-L180`.
+
+### §4.9 Estructura y redacción
+
+Modelo de **diez secciones en tres estratos** (`TEM-ESTRUCTURA`) — `Guides/Despliegue/Documentacion-Informe-Despliegue/50-Redaccion/Estructura-del-Documento.md#L48-L66`:
+
+| Estrato | Secciones | Respaldo principal |
+|---|---|---|
+| Resumen (decisor) | 1 Resumen ejecutivo | Criterio propio (ni 42010 ni arc42 lo exigen) |
+| Cuerpo (solicitante técnico) | 2 Contexto y alcance · 3 Requisitos que gobiernan · 4 Estrategia · 5 Arquitectura · 6 Despliegue · 7 Resolución de requisitos · 8 Decisiones · 9 Riesgos | arc42 §1+§3, §4, §5, §6+§10, §7, §9, §11 (no usa §2 ni §8); `N-01`; `N-04`; `N-06`; `N-07`; C4; 4+1 |
+| Anexos (despliegue, auditor) | 10 Anexos | arc42 §12 |
+
+Tres decisiones que se apartan de arc42: requisitos **antes** de la arquitectura; resolución de requisitos como sección propia (las *correspondences*); arquitectura y despliegue separados — `Guides/Despliegue/Documentacion-Informe-Despliegue/50-Redaccion/Estructura-del-Documento.md#L68-L74`. Trazabilidad de cada elemento de la cláusula 6 de 42010 a una sección: `Guides/Despliegue/Documentacion-Informe-Despliegue/50-Redaccion/Estructura-del-Documento.md#L76-L90`.
+
+**La voz** (según `Rule-Narrative-Voice`): hechos, no intenciones; ritmo variado; sin relleno; prosa donde va prosa. El tiempo verbal como instrumento: en `ESC-2`, presente sólo para lo verificable señalando el sistema — `Guides/Despliegue/Documentacion-Informe-Despliegue/50-Redaccion/Criterio-de-Redaccion.md#L66-L84`.
+
+**Nueve antipatrones** — `Guides/Despliegue/Documentacion-Informe-Despliegue/50-Redaccion/Errores-Frecuentes.md#L34-L50`:
+
+| # | Antipatrón | Dónde aparece más |
+|---|---|---|
+| 1 | Carpetas en vez de arquitectura | `CTX-1` |
+| 2 | Intención en vez de realidad | `ESC-2` |
+| 3 | Vender el destino sin costear el viaje | `ESC-3` |
+| 4 | Autoridad sin fuente («es el estándar») | Todos |
+| 5 | Muro de detalle sin jerarquía | `CTX-4` |
+| 6 | Despliegue subestimado | `CTX-3` |
+| 7 | Resumen que no se entiende solo | Todos, ante `ACT-06` |
+| 8 | Diagrama que no coincide con el texto | Todos |
+| 9 | RNF sin métrica | Todos, agudo en `CTX-3` |
+
+## §5 La plantilla y la lista de verificación: cómo se usan
+
+### §5.1 `ANEXO-PLANTILLA` (el modelo formal)
+
+Uso: se copia la estructura, se responde cada pregunta guía y se borran los comentarios. El orden sirve tal cual a `ESC-2`; en `ESC-1` cada sección lleva estado (decidido / propuesto / por confirmar); en `ESC-3` arquitectura y despliegue se desdoblan en actual y objetivo — `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Plantilla-del-Informe.md#L24-L30`.
+
+Frontmatter del informe (campos, sin valores): `titulo`, `version`, `fecha`, `estado`, `autor`, `destinatario`, `escenario`, `contexto`, `sistema_verificado_contra`, `alcance.incluye/excluye` — `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Plantilla-del-Informe.md#L36-L51`.
+
+| # | Sección de la plantilla | Línea | Documento que la desarrolla |
+|---:|---|---:|---|
+| 1 | Resumen ejecutivo | 55 | `TEM-AUDIENCIA`, `TEM-ESTRUCTURA` |
+| 2 | Introducción y alcance | 69 | — |
+| 3 | Contexto y objetivos | 79 | — (`N-01` *stakeholders* y *concerns*) |
+| 4 | Visión general de la arquitectura | 93 | — (arc42 §4 *Solution Strategy*) |
+| 5 | Vista de componentes | 103 | `TEM-COMPONENTES` |
+| 6 | Vistas y comportamiento | 122 | `TEM-VISTAS` |
+| 7 | Vista de despliegue | 134 | `TEM-TOPOLOGIA`, `TEM-DISTRIBUCION` |
+| 8 | Operación y resiliencia | 144 | `TEM-OPERACION` |
+| 9 | Resolución de requisitos funcionales | 154 | `TEM-RF` |
+| 10 | Resolución de requisitos no funcionales | 164 | `TEM-RNF` |
+| 11 | Decisiones de arquitectura y trade-offs | 182 | `TEM-DECISIONES` |
+| 12 | Riesgos y pendientes | 196 | — (arc42 §11) |
+| 13 | Anexos del informe | 206 | — |
+
+Encabezados medidos con `grep -n '^## '` en `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Plantilla-del-Informe.md#L55-L213`; la columna «documento» sale del «Lo desarrolla» de cada sección de la plantilla (5 a 11) y de la tabla por parte del mapa conceptual (1: `Guides/Despliegue/Documentacion-Informe-Despliegue/01-Mapa-Conceptual/Mapa-Conceptual.md#L63-L78`); en 2, 3, 4 y 12 la plantilla sólo nombra el marco que la respalda (`Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Plantilla-del-Informe.md#L81`, `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Plantilla-del-Informe.md#L95`, `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Plantilla-del-Informe.md#L198`). Ojo: el orden de la plantilla **no** es el de `TEM-ESTRUCTURA` (hallazgo H3, en §7).
+
+### §5.2 `ANEXO-CHECK` (evaluar un informe)
+
+- Revisión general, por sección, condicional por escenario y por contexto — `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Lista-de-Verificacion.md#L24-L82`.
+- **Bloque para agentes**: YAML en tres grupos —`general` y `por_seccion` con `si | no` (`resumen_se_entiende_solo`, `cada_RNF_con_metrica`, `cada_RNF_nombra_caracteristica_25010`, …); `condicional` con `escenario`, `contexto` y campos `si | no | na` (`esc2_divergencias_declaradas`, `ctx3_instalacion_por_terminal_descrita`, …)— y `hallazgos: []`; la ausencia de un campo obligatorio para el escenario o contexto es un hallazgo — `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Lista-de-Verificacion.md#L83-L112`.
+- El par métrica / característica 25010 es «el corazón de la evaluación» — `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Lista-de-Verificacion.md#L114`.
+
+### §5.3 Ejemplos sintéticos del sistema de audiencias
 
 | Ejemplo | Dónde |
 |---|---|
-| Diagrama del sistema de audiencias (terminal × N, centro, servidor de archivos) | `IDS/00-Marco-de-Referencia/Contextos.md` §El sistema de ejemplo |
-| Tabla y diagrama de componentes a nivel *container*; «el atajo que nadie documentó» en `ESC-2` | `IDS/20-Arquitectura/Vista-de-Componentes.md` §Ejemplos |
-| Diagramas de contexto, *container* y flujo dinámico (cierre + subida diferida) | `IDS/20-Arquitectura/Vistas-y-Diagramas.md` §Ejemplos |
-| Cuatro decisiones redactadas (grabar en el borde, videos en archivos + metadatos en PostgreSQL, offline-first, migración) | `IDS/20-Arquitectura/Decisiones-de-Arquitectura.md` §Ejemplos |
-| Diagrama de despliegue y tabla de entornos | `IDS/30-Despliegue/Topologia-y-Entornos.md` |
-| Tabla de distribución por componente (FDD/SCD, MSIX, systemd) | `IDS/30-Despliegue/Distribucion-e-Instalacion.md` §Distribución por componente |
-| Flujo de subida diferida de punta a punta | `IDS/30-Despliegue/Operacion-y-Resiliencia.md` §El flujo de subida diferida |
-| Tabla de trazabilidad `RF-01..05` con columna **Evidencia** | `IDS/40-Requisitos/Requisitos-Funcionales.md` §La tabla de trazabilidad |
-| Tabla `RNF-01..07` contra 25010:2023 y «la medida en dos versiones» | `IDS/40-Requisitos/Requisitos-No-Funcionales.md` §Ejemplos |
-| Pares «así no / así sí» (intención/hecho, vago/medible, carpeta/responsabilidad…) | `IDS/50-Redaccion/Criterio-de-Redaccion.md` §Frases de referencia |
+| Diagrama y tabla de componentes del sistema | `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Contextos.md#L79-L115` |
+| Tres decisiones embebidas (grabar en el borde, videos en servidor de archivos y metadatos en PostgreSQL, offline-first) y una de migración FTP → tus | `Guides/Despliegue/Documentacion-Informe-Despliegue/20-Arquitectura/Decisiones-de-Arquitectura.md#L108-L153` |
+| Diagrama de despliegue `CTX-3` en Mermaid | `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Topologia-y-Entornos.md#L64-L105` |
+| Distribución por componente (FDD/SCD, MSIX, systemd) | `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Distribucion-e-Instalacion.md#L94-L109` |
+| Secuencia de subida diferida con tus | `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Operacion-y-Resiliencia.md#L106-L143` |
+| Frases «así no / así sí» | `Guides/Despliegue/Documentacion-Informe-Despliegue/50-Redaccion/Criterio-de-Redaccion.md#L129-L181` |
 
-Uso práctico: para **escribir** un informe, entrar por `MAPA-CONCEPTUAL` con escenario y contexto
-y completar `ANEXO-PLANTILLA`; para **evaluar** uno (`ESC-4`), recorrer `ANEXO-CHECK` y su bloque
-YAML (un campo obligatorio ausente para el escenario/contexto «es un hallazgo»).
+Los ejemplos se declaran **sintéticos**: ilustran cómo se redacta, no reproducen un documento ni la configuración de un sistema real — `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Convenciones.md#L107`, `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Distribucion-e-Instalacion.md#L96`. No hay laboratorios ni código ejecutable en el dominio.
 
-### Rutas de lectura por rol (`IDS/README.md` §Rutas alternativas)
+## §6 Relaciones con otros índices
 
-| Rol | Ruta |
+| Índice | Relación |
 |---|---|
-| Arquitecto que escribe (`ACT-01`) | tramo 1 → familia 10 → plantilla → familias 20/30/40 → familia 50 |
-| Responsable de despliegue (`ACT-04`) | tramo 1 → familia 30 → topología y distribución → operación |
-| Solicitante técnico / evaluador (`ACT-03`, `ACT-08`) | mapa → `TEM-QUE-ES` → lista de verificación → criterios de calidad de cada tema |
-| Analista de requisitos (`ACT-05`) | tramo 1 → familia 40 → `TEM-RNF` → plantilla |
+| ver 01 Documentación técnica | Guía hermana `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/`: SAD, SRS, ADR, HLD, Deployment/Installation/Operations Guide, Runbook. Esta guía los **compone y referencia**, no los reescribe (`Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Convenciones.md#L131-L135`). Los enlaces hacia allá están rotos (hallazgo H1, en §7) |
+| ver 04 Diseño REST API | Contextos propios «por relación con el consumidor» que no coinciden con estos; de allí viene la frase sobre restricciones relajadas |
+| ver 05 Arquitectura .NET y laboratorio | Hosting, Worker Services y Blazor aparecen aquí sólo como vocabulario de ejemplo |
+| ver 08 Ramas, CI/CD y DevOps | La guía convive en `Guides/Despliegue/` con DevOps-Guide y GitHub-Action-Guide; «pipeline al centro» se nombra sin desarrollarse |
+| ver 14 Convenciones y glosario | Frontmatter, cuatro niveles de autoridad, prefijos de ID, choques de IDs entre guías |
+| ver 15 Media-File y Tus | Implementación de tus en .NET (`Guides/Media-File/Tus-Service/`); aquí tus es sólo la opción de protocolo de subida reanudable |
+| ver 12 Sistema documentador SDEI | `Guides/Documentacion-Tecnica/Sistema-De-Documentacion-E-Integracion/` es vecino de la guía hermana (relación no desarrollada en la fuente) |
+| ver 00 maestro | Ubicación del dominio en el repo |
 
----
+## §7 Hallazgos del dominio
 
-## Relaciones con otras guías del repositorio
+| # | Hallazgo | Evidencia y cómo se comprobó |
+|---:|---|---|
+| H1 | **57 enlaces relativos rotos** (de 283 enlaces relativos a archivos fuera de bloques de código; 226 resuelven). 54 apuntan a la guía hermana con la ruta vieja `Guides/Despliegue/Documentacion-Tecnica/...`, que hoy vive en `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/` (los 14 destinos existen allí); 1 a `Guides/Despliegue/Organizacion-Estilo-Rest-API/...` (hoy en `Guides/Arquitectura/`); 2 a `IA.Prompts/PromptFramework/Rules/` (`Rule-Narrative-Voice`, `Rule-Dual-Audience`), fuera del repo | Script Python que resuelve cada `](ruta)` relativo contra el árbol de ed622b1. Ejemplo: `Guides/Despliegue/Documentacion-Informe-Despliegue/README.md#L152`. La rotura es coherente con la reorganización `82b2fe1` (2026-09-28), posterior a la revisión de la guía |
+| H2 | **El README declara «ningún enlace interno roto»** y 22 diagramas, con revisión del 2026-07-21; la afirmación de enlaces quedó vencida por H1. El recuento Mermaid cuadra si se excluye el diagrama del propio README (23 en total) | `Guides/Despliegue/Documentacion-Informe-Despliegue/README.md#L173`; `last_review` idéntico en los 30 archivos |
+| H3 | **Dos órdenes de informe que chocan**: `TEM-ESTRUCTURA` propone 10 secciones con los requisitos **antes** de la arquitectura (sección 3) y lo defiende como decisión; `ANEXO-PLANTILLA` usa 13 secciones con RF y RNF en 9–10, **después** del despliegue, y aun así dice que el fundamento «de este orden» está en `TEM-ESTRUCTURA`. `ANEXO-CHECK` revisa por las 13 de la plantilla. `ANEXO-PENDIENTES` sólo registra la duda de fusionar secciones, no el choque de orden. Para escribir, la plantilla es lo copiable; para justificar el orden, `TEM-ESTRUCTURA` | `Guides/Despliegue/Documentacion-Informe-Despliegue/50-Redaccion/Estructura-del-Documento.md#L50-L74`, `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Plantilla-del-Informe.md#L18`, `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Plantilla-del-Informe.md#L154-L164`, `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Lista-de-Verificacion.md#L39-L57`, `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Pendientes.md#L57` |
+| H4 | **Subcaracterística y umbral de `RNF-01`/`RNF-02` varían entre documentos** (ejemplos sintéticos): la tabla de `TEM-RNF` clasifica `RNF-01` como «Reliability · availability» y la plantilla como «Reliability — fault tolerance»; el texto de `TEM-RNF` declara ambas, así que es matiz, no error. El umbral de recuperación de `RNF-02` es «menos de cinco segundos» en la prosa de `TEM-RNF`, «< X s» en su tabla y «< 10 s» en la plantilla. Ante la duda, `TEM-RNF` desarrolla el tema | `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L135`, `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L174-L175`, `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L22`, `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Plantilla-del-Informe.md#L176-L177` |
+| H5 | **Choque de identificadores entre guías**: `CTX-1` significa otra cosa en las guías hermanas, y el arquitecto es `ACT-01` aquí y `ACT-03` en la de documentación técnica (la propia fuente lo advierte) | `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Contextos.md#L144`, `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Actores.md#L30` |
+| H6 | **Ubicación y descubrimiento**: la guía está bajo `Guides/Despliegue/` aunque su objeto es documentación (su hermana quedó en `Guides/Documentacion-Tecnica/`); ningún `.md` fuera de la carpeta la enlaza por nombre, sólo `Guides/README.md` lista la categoría `Despliegue/` | grep de `Documentacion-Informe-Despliegue` en todo el árbol (0 resultados fuera de la carpeta); `Guides/README.md#L25` |
+| H7 | Pendientes declarados por la propia guía: cláusulas internas de las ISO `N-01`..`N-06` (sólo PDF de muestra), cláusula 19 de UML, estructura del SAD de RUP, cifra «seis procesos, 37 actividades» de 42020, imágenes *chiseled/distroless*, revisión vigente del draft `F-02` | `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Pendientes.md#L40-L53`, `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Referencias.md#L189-L198` |
+| H8 | **IDs de requisitos: prescripción y pendiente se contradicen**. `TEM-RF` fija que los `RF-`/`RNF-` del informe son los mismos de la SRS y que inventar IDs crea dos fuentes de verdad; `ANEXO-PENDIENTES` lista como convención sin fijar si el informe reusa los IDs del SRS o mantiene los propios con tabla de correspondencia | `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-Funcionales.md#L32`, `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L34`, `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Pendientes.md#L58` |
 
-| Guía | Ruta actual | Relación |
-|---|---|---|
-| Documentación técnica (guía hermana) | `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/` | Trata por separado SAD, HLD, ADR, SRS, Deployment/Installation/Operations Guide, Runbook, Arquitectura de Seguridad, Modelo de Datos, API Specification. Esta guía **no los reescribe**: los sintetiza y enlaza (`MARCO-CONVENCIONES` §No duplicar). Sus `CTX-` son por tipo de trabajo y **no coinciden** con los de esta guía |
-| Organización y estilo de REST API | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/` | Sólo se cita su `Contextos.md` (contextos por relación con el consumidor); mismo prefijo `CTX-` con otro significado — desambiguar por ruta |
-| Normas del framework (fuera del repo) | `IA.Prompts/PromptFramework/` (repositorio externo, sin verificar desde este repo) | `Rule-Narrative-Voice` (voz), `Rule-Dual-Audience` (citado en `TEM-VISTAS`) y el Profile `Study-Guide-Documentation` (estructura temática) |
+Vigencia: las fuentes se verificaron el 2026-07-21 según la guía; este índice no re-verificó URLs externas ni normas (sin verificar). Linaje registrado: 42010:2022 ← 2011 ← IEEE 1471-2000; 25010:2023 ← 2011; 29148:2018 ← IEEE 830/1233/1362 — `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Referencias.md#L176-L185`.
 
-Ninguna otra guía del repo enlaza a esta; sólo `Guides/README.md` lista la categoría `Despliegue/` (búsqueda `git grep` de «Documentacion-Informe-Despliegue»
-e «informe de solución» fuera de `IDS/`: sin resultados). Las hermanas de categoría
-`Guides/Despliegue/DevOps-Guide/` y `Guides/Despliegue/GitHub-Action-Guide/` no tienen vínculo
-declarado con esta.
+## §8 Para la pregunta X, leé la fuente Y
 
----
-
-## Hallazgos del dominio
-
-| # | Tipo | Detalle |
-|---|---|---|
-| H1 | Enlaces rotos (masivo) | De 283 enlaces relativos (fuera de bloques de código), **57 están rotos**: 54 a la guía hermana de documentación técnica, 2 a reglas del framework (H4) y 1 a la guía de REST API (H5). Causa de los 54: el renombre de 9162e07 bajó la guía un nivel (`Guides/Despliegue/…`) y la hermana pasó a `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/`. Afecta todos los `../../Documentacion-Tecnica/...` (desde subcarpetas) y `../Documentacion-Tecnica/README.md` (desde `IDS/README.md`); el destino correcto sería `../../../Documentacion-Tecnica/Creacion-Guias-Tecnicas/...` (desde subcarpetas). Archivos afectados: Actores, Contextos, Convenciones, Escenarios, Mapa-Conceptual, Audiencia, Que-es, FAM-NAT README, Decisiones (×6), FAM-ARQ README, Vista-de-Componentes, Vistas-y-Diagramas, Distribucion, Operacion, FAM-DESP README, FAM-REQ README, Errores, Pendientes, Plantilla, README |
-| H2 | Contradicción interna | `ANEXO-PLANTILLA` propone **13 secciones** con RF/RNF en 9–10 (después de la arquitectura) y remite a `TEM-ESTRUCTURA` como fundamento «de este orden»; `TEM-ESTRUCTURA` §El modelo propuesto define **10 secciones** con «Requisitos que gobiernan» en la 3, antes de la arquitectura, y lo justifica explícitamente. `ANEXO-CHECK` §Revisión por sección sigue las 13 de la plantilla. `ANEXO-PENDIENTES` registra la numeración como convención sin fijar, pero no la discrepancia de orden |
-| H3 | Afirmación desactualizada | `IDS/README.md` §Estado y verificación afirma «ningún enlace interno roto»; vale para los enlaces internos a la guía, pero ya no para los que salen a guías hermanas (H1) |
-| H4 | Enlace fuera del repo | `Convenciones.md` y `Vistas-y-Diagramas.md` enlazan `../../../../IA.Prompts/PromptFramework/Rules/Rule-*.md`, que no existe dentro de `Lab-Documentos`; las reglas viven en un repositorio externo (`IA.Prompts/PromptFramework/Rules/`). Ruta no portable |
-| H5 | Enlace a guía movida | `Contextos.md` §Relación con los contextos enlaza `../../Organizacion-Estilo-Rest-API/...`; la guía está ahora en `Guides/Arquitectura/Organizacion-Estilo-Rest-API/` |
-| H6 | Matiz de mapeo | `RNF-01` se clasifica como *Reliability — fault tolerance* en `ANEXO-PLANTILLA` §10 y como *Reliability · availability* en la tabla de `TEM-RNF`; el texto de `TEM-RNF` §Los tres requisitos declara ambas. No es error, pero conviene leer `TEM-RNF` como autoridad |
-| H7 | Sin versión | Ningún documento tiene campo `version` (el frontmatter de `MARCO-CONVENCIONES` no lo prevé); la vigencia sólo se infiere por `last_review` 2026-07-21, anterior al movimiento de carpeta |
-
-Sin archivos vacíos, sin `doc_id` duplicados, sin nombres con caracteres raros, sin carpetas del
-usuario (tipo `Exercices/`) en este dominio.
-
----
-
-## Para preguntas X → leé fuente Y
-
-| Necesitás saber… | Leé |
+| Pregunta | Fuente |
 |---|---|
-| Qué es un informe de solución y en qué se diferencia de SAD/SRS/Deployment Guide | `IDS/10-Naturaleza-del-Informe/Que-es-y-que-no-es.md` §Definición |
-| Qué es norma y qué es marco (42010 vs arc42/C4/4+1/TOGAF) | `IDS/10-Naturaleza-del-Informe/Estandares-y-Marcos.md` §El mapa central; `IDS/00-Marco-de-Referencia/Convenciones.md` §Los cuatro niveles |
-| La estructura del documento lista para copiar | `IDS/99-Anexos/Plantilla-del-Informe.md` (y el fundamento en `IDS/50-Redaccion/Estructura-del-Documento.md`, ojo H2) |
-| En qué escenario/contexto estoy y qué leer primero | `IDS/01-Mapa-Conceptual/Mapa-Conceptual.md` |
-| Para quién escribo cada capa y cómo cambia según el propósito | `IDS/10-Naturaleza-del-Informe/Audiencia-y-Proposito.md`; `IDS/00-Marco-de-Referencia/Actores.md` §Matriz |
-| Qué diagramas incluir y a qué nivel de zoom | `IDS/20-Arquitectura/Vistas-y-Diagramas.md` §Cómo elegir; `Vista-de-Componentes.md` §La granularidad útil |
-| Cómo redactar una decisión con su trade-off | `IDS/20-Arquitectura/Decisiones-de-Arquitectura.md` §El formato compacto |
-| Cómo describir topología y entornos | `IDS/30-Despliegue/Topologia-y-Entornos.md` |
-| FDD vs SCD, MSIX/ClickOnce, Worker como servicio, contenedor sin Docker | `IDS/30-Despliegue/Distribucion-e-Instalacion.md` §Las opciones de hosting |
-| Operación degradada, recuperación, cola diferida, FTP vs tus | `IDS/30-Despliegue/Operacion-y-Resiliencia.md` |
-| Cómo trazar RF a mecanismos con evidencia | `IDS/40-Requisitos/Requisitos-Funcionales.md` §La tabla de trazabilidad |
-| Las nueve características de ISO/IEC 25010:2023 y cómo hacer medible un RNF | `IDS/40-Requisitos/Requisitos-No-Funcionales.md` |
-| La voz, el tiempo verbal, frases «así no / así sí» | `IDS/50-Redaccion/Criterio-de-Redaccion.md` |
-| Los nueve antipatrones de redacción | `IDS/50-Redaccion/Errores-Frecuentes.md` §El catálogo |
-| Cómo evaluar un informe ajeno (incluido bloque YAML para agentes) | `IDS/99-Anexos/Lista-de-Verificacion.md` |
-| Fuentes verificadas, su nivel y lo que no se verificó | `IDS/99-Anexos/Referencias.md` §1–§7; `IDS/99-Anexos/Pendientes.md` |
-| Definición y fuente de un término (container, viewpoint, SCD, tus…) | `IDS/99-Anexos/Glosario.md` |
-
----
+| ¿Qué es un informe de solución y en qué se diferencia de un SAD o un SRS? | `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Que-es-y-que-no-es.md#L26-L52` |
+| ¿Arc42 es un estándar? ¿Qué exige 42010? | `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Estandares-y-Marcos.md#L28-L62` |
+| ¿Qué parte del informe corresponde a qué sección de arc42 / nivel de C4? | `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Estandares-y-Marcos.md#L64-L78` |
+| Estoy en un escenario o contexto dado: ¿por dónde empiezo? | `Guides/Despliegue/Documentacion-Informe-Despliegue/01-Mapa-Conceptual/Mapa-Conceptual.md#L35-L59` |
+| ¿Quién aprueba o aporta cada sección? | `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Actores.md#L62-L77` |
+| ¿Cómo escribo para decisor, técnico y operador a la vez? | `Guides/Despliegue/Documentacion-Informe-Despliegue/10-Naturaleza-del-Informe/Audiencia-y-Proposito.md#L69-L110` |
+| ¿Qué granularidad de componentes muestro? | `Guides/Despliegue/Documentacion-Informe-Despliegue/20-Arquitectura/Vista-de-Componentes.md#L26-L40` |
+| ¿Qué diagramas incluyo? | `Guides/Despliegue/Documentacion-Informe-Despliegue/20-Arquitectura/Vistas-y-Diagramas.md#L62-L80` |
+| ¿Cómo narro una decisión sin copiar el ADR? | `Guides/Despliegue/Documentacion-Informe-Despliegue/20-Arquitectura/Decisiones-de-Arquitectura.md#L34-L54` |
+| ¿Cómo dibujo el despliegue (nodos, artefactos, entornos)? | `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Topologia-y-Entornos.md#L26-L120` |
+| ¿FDD o SCD? ¿MSIX, systemd, contenedor? | `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Distribucion-e-Instalacion.md#L63-L109` |
+| ¿Cómo describo la operación con el centro caído y la subida diferida? | `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Operacion-y-Resiliencia.md#L62-L143` |
+| ¿FTP o tus? | `Guides/Despliegue/Documentacion-Informe-Despliegue/30-Despliegue/Operacion-y-Resiliencia.md#L92-L104` |
+| ¿Cómo trazo RF sin copiar el SRS? | `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-Funcionales.md#L26-L53` |
+| ¿Cuáles son las características de 25010:2023 y qué cambió desde 2011? | `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L36-L72` |
+| ¿Cómo hago medible un RNF? | `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-No-Funcionales.md#L30-L34` |
+| ¿En qué orden van las secciones y por qué? | `Guides/Despliegue/Documentacion-Informe-Despliegue/50-Redaccion/Estructura-del-Documento.md#L48-L90` (y el choque H3) |
+| ¿Cómo suena un buen informe? | `Guides/Despliegue/Documentacion-Informe-Despliegue/50-Redaccion/Criterio-de-Redaccion.md#L66-L84` |
+| ¿Qué errores busco al revisar? | `Guides/Despliegue/Documentacion-Informe-Despliegue/50-Redaccion/Errores-Frecuentes.md#L34-L128` |
+| Dame la plantilla | `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Plantilla-del-Informe.md#L24-L232` |
+| ¿Cómo valida un agente un informe? | `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Lista-de-Verificacion.md#L83-L114` |
+| ¿Qué fuente respalda tal afirmación y con qué fuerza? | `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Referencias.md#L24-L175` |
+| ¿Qué quedó sin verificar o sin fijar? | `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Pendientes.md#L40-L71` |
+| ¿La guía trata la vista de seguridad, la de datos, costos y capacidad o la presentación oral? (no: extensiones no abordadas) | `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Pendientes.md#L62-L69` |
+| ¿Qué tono le toca a la arquitectura, el despliegue, los requisitos o las decisiones en mi escenario? | `Guides/Despliegue/Documentacion-Informe-Despliegue/01-Mapa-Conceptual/Mapa-Conceptual.md#L82-L91` |
+| ¿RF-/RNF- propios o los del SRS? (ver H8) | `Guides/Despliegue/Documentacion-Informe-Despliegue/40-Requisitos/Requisitos-Funcionales.md#L32`, `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Pendientes.md#L58` |
+| ¿Qué términos se confunden (arquitectura/diseño, estándar/plantilla)? | `Guides/Despliegue/Documentacion-Informe-Despliegue/99-Anexos/Glosario.md#L79-L87` |
 
 ## Fuentes
 
-- `Guides/Despliegue/Documentacion-Informe-Despliegue/**` (30 archivos, 5 348 líneas, 23 bloques
-  Mermaid): frontmatter, encabezados y cuerpo de cada pieza.
-- `Guides/README.md` (índice de categorías); `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/`
-  y `Guides/Arquitectura/Organizacion-Estilo-Rest-API/` (destinos reales de los enlaces rotos).
-- Recuento de enlaces: 283 relativos fuera de bloques de código, 57 rotos (54 · 2 · 1), recalculado
-  sobre 34929f2.
+`Guides/Despliegue/Documentacion-Informe-Despliegue/**`
 
-**Vigencia**: 2026-11-16 · fuente `main` 34929f2.
+- Recuentos propios sobre ed622b1: `wc -l` de los 30 archivos, `git log` (con y sin `--follow`) de la carpeta, conteo de bloques Mermaid, de `doc_id` y de filas del glosario.
+- `Guides/README.md` (categorías de Guides) y los árboles `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/`, `Guides/Arquitectura/Organizacion-Estilo-Rest-API/` y `Guides/Media-File/Tus-Service/`, consultados sólo para comprobar destinos de enlaces y relaciones.
+- Comprobación de enlaces: resolución de cada enlace relativo `](…)` de los 30 archivos contra el árbol de ed622b1, excluyendo bloques de código.

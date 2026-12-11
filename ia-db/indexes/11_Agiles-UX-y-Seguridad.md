@@ -1,328 +1,380 @@
-# 11 · Métodos ágiles, UX/UI/DX y seguridad en Windows
+# 11 · Ágiles, UX y seguridad
 
-> **Propósito**: inventario y destilado de tres carpetas de guías que **no** usan el aparato de las
-> familias propias (salvo la de seguridad): `Guides/Metodologia-Agiles/` (Scrum + Jira),
-> `Guides/UX-UI-Design/` (marco teórico UX/UI/DX + guía de documentación UX) y `Guides/Otros/`
-> (auditoría de seguridad en un servidor Windows + cuaderno). Incluye `Guides/README.md` como
-> **mapa de categorías** de todo `Guides/`.
-> **Fuente primaria**: los encabezados «Documento / Versión / Fecha / Estado», índices internos y
-> «Control de Cambios» de cada archivo; para la guía de seguridad y para `Guides/README.md`, su
-> frontmatter YAML.
-> **Base**: `Lab-Documentos` en `main` 34929f2. Todas las rutas son relativas a `Lab-Documentos/`.
-> 10 archivos: 9 `.md` (7 914 líneas, `wc -l`) + 1 PDF.
+> **Propósito:** destilar las guías de metodologías ágiles (Scrum, Kanban y Jira), de UX/UI/DX y de seguridad de red en un servidor Windows, para responder las preguntas del dominio y saber qué archivo abrir para el detalle.
+> **Fuente primaria:** `Guides/Metodologia-Agiles/`, `Guides/UX-UI-Design/` y `Guides/Otros/` del repositorio público Lab-Documentos.
+> **Vigencia:** ia-db 3.0 · Lab-Documentos main ed622b1 (2026-12-09) · generado 2026-12-10
+> **Cómo citar:** cada cita es `ruta/desde/la/raíz#Lx-Ly`. Ojo: el archivo principal de ágiles tiene un **espacio inicial** en el nombre (`Scrum-Guide/ Metodologias-…`); la ruta se cita tal cual, con el espacio (§9, H1). En la shell, entre comillas.
+> **Advertencia de lectura:** los IDs que usan las guías ágiles y UX (`US-xx`, `EP-xx`, `BT-xx`, `NB-xx`, `CU-xx`, `RN-xx`, `SA-xx`, `AG-xx`, `FU-xx`, `WF-xx`) y las rutas `docs/NN_…` y `devs/…` son del proyecto de origen (Motor DSL y una plantilla SDD) o ilustrativos: no remiten a documentos de este repo (§9, H3).
 
-## Advertencias de lectura
+---
 
-- **Sin `doc_id`** en Ágiles y UX: se identifican por ruta. Los IDs que aparecen (`US-xx`, `EP-xx`,
-  `BT-xx`, `NB-xx`, `CU-xx`, `SA-xx`, `AG-xx`, `FU-xx`, `WF-xx`) son del **proyecto de origen**
-  (Motor DSL / `Ejemplo_IA_SDD_Template`) o ilustrativos; no remiten a documentos de este repo.
-- El archivo grande de Jira tiene un **espacio inicial** en el nombre:
-  `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md`. En la shell, citalo
-  entre comillas (H-11.01).
-- Las rutas `docs/NN_…` y `devs/…` que citan las guías ágiles son del template de origen y **no
-  existen acá** (H-11.06).
-- Las salidas de comandos de la guía de seguridad son **ilustrativas** (escenario ficticio
-  `SRV-MADERA01`), no capturas reales (guía, «Aviso sobre las salidas mostradas»).
+## §1 En una pantalla
 
-## Inventario
+| Carpeta | Qué hay | Archivos de texto | Líneas | Para qué sirve |
+|---|---|---:|---:|---|
+| `Guides/Metodologia-Agiles/Scrum-Guide/` | Referencia de ágiles + Jira, guía práctica de Jira, guía de estudio de Scrum, caso de estudio, PDF oficial de la Scrum Guide 2020 | 4 (+1 PDF) | 4290 | Arrancar y operar un proyecto con Scrum/Kanban y llevarlo en Jira |
+| `Guides/UX-UI-Design/UX-UI-Guide/` | Marco teórico UX/UI/DX y guía de los entregables UX del agente SA-03 | 2 | 2038 | Decidir proceso, normas, métricas y patrones de UX, UI y DX |
+| `Guides/Otros/Seguridad-Red-Windows-Guide/` | Guía de auditoría e investigación de intrusiones en un Windows Server, con cuaderno de ejercicios | 2 | 1555 | Investigar un servidor sospechoso y practicar pentesting en laboratorio aislado |
+| **Total** | | **8 (+1 binario)** | **7883** | |
 
-| Ruta | doc_id | Versión · fecha | Estado | Líneas | Qué es |
-|---|---|---|---|---|---|
-| `Guides/README.md` | `GUIAS-INDICE` (`indice`) | last_review 2026-10-28 | vigente | 31 | Índice de `Guides/` por categoría (tabla de 9 filas) |
-| `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md` | — | cabecera 1.0; control de cambios hasta 1.5 · 2026-04-13/14 | Activo | 2 836 | Referencia: métodos ágiles (Parte 1) + Jira (Parte 2) + §16 técnicas + §17 arranque |
-| `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md` | — | cabecera 1.0; control de cambios 1.1 · 2026-04-15 | — | 594 | «Cómo arrancar un proyecto con Scrum», por ejemplos |
-| `Guides/Metodologia-Agiles/Scrum-Guide/Caso-De-Estudio-1-Guide.md` | — | 1.0 · 2026-04-15 | — | 139 | Corrección de US de impresión de tickets desde una app MAUI híbrida |
-| `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md` | — | 1.0 · 2026-04-14 | — | 721 | Paso a paso para dar de alta y organizar un proyecto en Jira |
-| `Guides/Metodologia-Agiles/Scrum-Guide/2020-Scrum-Guide-US.pdf` | — | 2020 | — | (binario) | Scrum Guide oficial en inglés. **Inventariado, no leído** |
-| `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md` | — | 1.0 · 2026-04-25 | Aprobado | 1 714 | **Marco teórico UX/UI/DX** (12 capítulos + 3 apéndices, APA 7, audiencia UTN) |
-| `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md` | — | 1.0 · 2026-04-25 | **Borrador** | 324 | Qué documentar en la sección UX de un proyecto SDD (flujos, wireframes, guía de experiencia) |
-| `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md` | `GUIA-PRINCIPAL` (`guia-estudio`) | last_review 2026-09-18 | vigente | 1 292 | Auditoría de seguridad e investigación de intrusiones en un servidor Windows |
-| `Guides/Otros/Seguridad-Red-Windows-Guide/Cuaderno-Ejercicios-Seguridad-Windows.md` | `CUADERNO` (`cuaderno-ejercicios`) | last_review 2026-09-18 | vigente | 263 | 9 bloques de ejercicios + proyecto integrador + soluciones |
+Ideas fuerza del dominio:
 
-Historia (`git log`): las tres carpetas tomaron su ubicación actual en 82b2fe1 (2026-09-28,
-«reorganización de Guides/ por categoría»). La guía de seguridad entró en 9401ad5 (2026-09-17,
-PR #5) y se regeneró en 85e6099 (2026-09-18, «escenario 2019, mesa»). `Guides/README.md` se
-retocó en 69c80c7 (2026-10-29, saca una traza ambigua a `GUIA-INDICE`) y por última vez en 4510b22
-(2026-11-04, cambia la traza `DOC-SDT-0001` por `IDX-SDEI`).
+1. **Ágiles:** Scrum para proyecto nuevo con equipo estable y PO disponible; Kanban para mantenimiento, soporte o demanda impredecible, y para el equipo sin experiencia que quiere empezar simple; SAFe o LeSS desde 3 equipos; principio: «Empezar simple y agregar complejidad solo cuando el equipo la necesite» (`Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L2706-L2722`).
+2. **Backlog antes que tablero:** el primer artefacto es el Product Backlog en cuatro pasos (Visión → Épicas → US con MoSCoW → DoR y DoD) (`Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L44-L143`).
+3. **Épica = capacidad funcional completa**, no actor: «primero identificá la capacidad, después fijate quién la usa» (`Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L521-L565`).
+4. **UX, UI y DX son un continuo:** DX es UX cuando el humano es un desarrollador y la interfaz es código, contratos y errores (`Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L42-L45`).
+5. **Seguridad:** leer antes que cambiar, lo volátil primero, registrar las propias acciones; el caso se reconstruye con tres eventos: 4625 en ráfaga (fuerza bruta), 4624 tipo 10 desde IP pública (acceso) y 1102 (borrado del log, «el corazón del caso») (`Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L170-L227`, `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L360-L521`).
+6. **Pentesting sólo con autorización escrita, alcance explícito y no daño**, y en laboratorio aislado (`Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L974-L985`).
 
-## Estructura de carpetas
+---
+
+## §2 Inventario
+
+### §2.1 Árbol con cantidades (líneas de ed622b1, del inventario de la etapa 0)
 
 ```text
 Guides/
-├── README.md                         ← GUIAS-INDICE: mapa de categorías
 ├── Metodologia-Agiles/
 │   └── Scrum-Guide/
-│       ├── " Metodologias-Agiles-Jira-Guide.md"   (espacio inicial)
-│       ├── Estudio-Guide.md
-│       ├── Caso-De-Estudio-1-Guide.md
-│       ├── guia-organizacion-proyecto-jira.md
-│       └── 2020-Scrum-Guide-US.pdf
+│       ├── " Metodologias-Agiles-Jira-Guide.md"   2836  (nombre con espacio inicial)
+│       ├── guia-organizacion-proyecto-jira.md        721
+│       ├── Estudio-Guide.md                          594
+│       ├── Caso-De-Estudio-1-Guide.md                139
+│       └── 2020-Scrum-Guide-US.pdf                   (binario: sólo se inventaría)
 ├── UX-UI-Design/
 │   └── UX-UI-Guide/
-│       ├── UX-UI-Guide.md
-│       └── metodologia-uix-ux.md
+│       ├── UX-UI-Guide.md                           1714
+│       └── metodologia-uix-ux.md                     324
 └── Otros/
     └── Seguridad-Red-Windows-Guide/
-        ├── Beginning-Security-Windows-Network-Guide.md
-        └── Cuaderno-Ejercicios-Seguridad-Windows.md
+        ├── Beginning-Security-Windows-Network-Guide.md  1292
+        └── Cuaderno-Ejercicios-Seguridad-Windows.md      263
 ```
 
-Ninguna de las tres carpetas tiene `README.md` propio (H-11.10).
+### §2.2 Ficha de cada documento
 
-## 1. `Guides/README.md` — mapa de categorías
+| Documento | Versión / estado declarado | Fecha | Frontmatter YAML | Público |
+|---|---|---|---|---|
+| `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md` | «Versión 1.0», «Activo»; control de cambios hasta 1.5 (`Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1-L8`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L2823-L2836`) | 2026-04-13/14 | No | Desarrolladores y estudiantes |
+| `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md` | 1.0, sin campo de estado; «Basado en» una guía de otro repositorio (`Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L1-L8`) | 2026-04-14 | No | Quien da de alta un proyecto en Jira |
+| `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md` | «Versión 1.0», sin campo de estado; control de cambios hasta 1.1; se autodenomina `guia-de-estudio.md` (`Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L1-L8`, `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L585-L594`) | 2026-04-15 | No | Quien arranca Scrum desde cero |
+| `Guides/Metodologia-Agiles/Scrum-Guide/Caso-De-Estudio-1-Guide.md` | 1.0, sin campo de estado; se autodenomina `caso-de-estudio-1.md` (`Guides/Metodologia-Agiles/Scrum-Guide/Caso-De-Estudio-1-Guide.md#L1-L9`) | 2026-04-15 | No | Práctica de redacción de US |
+| `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md` | 1.0, «Aprobado», norma APA 7, audiencia UTN; el pie lo llama `marco-teorico-ux-ui_v1.0.md` (`Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1-L12`, `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1714-L1714`) | 2026-04-25 | No | Profesionales y estudiantes avanzados |
+| `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md` | 1.0, «Borrador» (`Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L1-L8`) | 2026-04-25 | No | Quien produce los entregables UX de SA-03 |
+| `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md` | `doc_id: GUIA-PRINCIPAL`, `status: vigente`, `origin: ia-assisted` (`Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L1-L12`) | last_review 2026-09-18 | Sí | `[humano, agente]` |
+| `Guides/Otros/Seguridad-Red-Windows-Guide/Cuaderno-Ejercicios-Seguridad-Windows.md` | `doc_id: CUADERNO`, `status: vigente` (`Guides/Otros/Seguridad-Red-Windows-Guide/Cuaderno-Ejercicios-Seguridad-Windows.md#L1-L12`) | last_review 2026-09-18 | Sí | `[humano]` |
 
-Frontmatter: `doc_id: GUIAS-INDICE`, `doc_type: indice`, `origin: ia-generated`, `owner: ACT-09
-Technical Writer`, `traces: [LAB-DOCUMENTOS-README, IDX-SDEI]` (ambas resuelven: `README.md` raíz y
-`Guides/Documentacion-Tecnica/Sistema-De-Documentacion-E-Integracion/README.md`). Remite a la ruta
-de lectura del README del repositorio.
+Historia git de las tres carpetas: un único commit visible en el inventario, `82b2fe1` (2026-09-28, «reorganización de Guides/ por categoría e ingreso del corpus E2E»). Las fechas internas de abril son anteriores al ingreso: los documentos llegaron ya escritos. Ninguna de las tres carpetas tiene `README.md` propio; `Guides/README.md` las enlaza a secas en sus filas «Metodologías», «UX/UI» y «Otros» (`Guides/README.md#L29-L32`).
 
-| Categoría | Destinos que enlaza |
-|---|---|
-| Documentación técnica | `Documentacion-Tecnica/Creacion-Guias-Tecnicas/README.md` · `Documentacion-Tecnica/Sistema-De-Documentacion-E-Integracion/README.md` (únicos enlaces a archivo) |
-| Arquitectura | `Arquitectura/` · `Dot-NET-Arquitectura-Guide/` (carpeta hermana, no hija de `Arquitectura/`) |
-| Despliegue | `Despliegue/` |
-| Control de versiones | `GitFlow/` |
-| IA | `IA/` |
-| Metodologías | `Metodologia-Agiles/` · `Metodologia-Entorno-Desarrollo/` |
-| Pruebas | `Testing/` |
-| UX/UI | `UX-UI-Design/` |
-| Otros | `Otros/` |
+Orden de lectura sugerido para ágiles (propuesta de este índice; ningún archivo declara secuencia): Estudio → Caso de estudio → guía de organización en Jira → guía integral como consulta.
 
-Todos los enlaces resuelven en 34929f2. Salvo la primera fila, enlazan **carpetas** sin README
-propio: en GitHub se ve el listado de archivos, no una portada (H-11.10). No cubre `Concepts/`
-(está fuera de `Guides/`).
+---
 
-## 2. Métodos ágiles y Jira (`Guides/Metodologia-Agiles/Scrum-Guide/`)
+## §3 Mapa de Metodologia-Agiles (qué responde cada documento)
 
-### 2.1 Orden de lectura sugerido
+### §3.1 Referencia integral: Metodologías Ágiles y Jira (2836 líneas)
 
-| Paso | Archivo | Para qué |
-|---|---|---|
-| 1 | `Estudio-Guide.md` | Arrancar un backlog desde cero con ejemplos completos |
-| 2 | `Caso-De-Estudio-1-Guide.md` | Ejercitar la corrección de US mal escritas (antes/después) |
-| 3 | `guia-organizacion-proyecto-jira.md` | Llevarlo a Jira paso a paso |
-| 4 | ` Metodologias-Agiles-Jira-Guide.md` | Consulta de referencia (teoría, Jira a fondo, técnicas) |
-| — | `2020-Scrum-Guide-US.pdf` | Fuente normativa de Scrum (no enlazada desde ningún `.md`) |
+Ruta: `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md`. Se presenta como «fuente única» para entender ágiles, Jira y su relación con SDD; declara que las metodologías gobiernan **cómo** se ejecuta el trabajo «desde el Product Backlog hacia abajo» (`Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L147-L194`). Tres bloques:
 
-El orden es una propuesta de este índice (sin verificar como intención de los autores): ningún
-archivo declara secuencia entre ellos.
-
-### 2.2 ` Metodologias-Agiles-Jira-Guide.md` — mapa (2 836 líneas)
-
-| Parte · § | Tema | Qué responde |
-|---|---|---|
-| P1 · §1 | Propósito; §1.3 relación con la cadena SDD | Las metodologías gobiernan **cómo** se ejecuta desde el Product Backlog hacia abajo |
-| P1 · §2 | Manifiesto: 4 valores, 12 principios, historia, Waterfall vs Ágil | |
-| P1 · §3 | Scrum: pilares, valores, roles (PO, SM, Dev Team), artefactos, eventos, sprint, diagrama del ciclo | |
-| P1 · §4 | Kanban: principios, tablero, métricas, Scrum vs Kanban (§4.5), cuándo elegirlo (§4.6) | |
-| P1 · §5 | XP, SAFe, LeSS, Scrumban + tabla comparativa (§5.5) | |
-| P1 · §6 | US, épicas y tareas: vocabulario, formato estándar, INVEST, Given/When/Then, jerarquía, estimación, priorización | ¿Cómo redacto y ordeno una US? |
-| P1 · §7–§8 | Métricas ágiles (velocity, burndown, burnup, CFD, lead/cycle time) · anti-patrones | |
-| P2 · §9–§10 | Jira: conceptos, tipos de proyecto (§9.3), Jira vs alternativas (§9.4), tipos de issue, campos, **prioridades ↔ MoSCoW** (§10.3), workflow, nomenclatura (§10.5) | |
-| P2 · §11 | Alta de proyecto Scrum: board, backlog, sprints, epics, Fix Versions, componentes | |
-| P2 · §12 | Flujo diario: planning, daily, review, retro, refinamiento + diagrama (§12.7) | |
-| P2 · §13 | Reportes: velocity, burndown, sprint report, CFD, control chart, dashboards, **JQL** (§13.7) | |
-| P2 · §14 | Fix Versions como hitos, Release Hub, release notes; **§14.6 mapeo SDD → Jira** | ¿Dónde va cada artefacto SDD en Jira? |
-| P2 · §15 | Integraciones: Git, CI/CD, Confluence, Slack/Teams, automatizaciones | |
-| §16 | Técnicas: vertical slicing, walking skeleton, thin slice/tracer bullet, story mapping, example mapping, spike, ATDD, mob programming, Shape Up, impact mapping, dual-track; **§16.13 tabla situación → técnica** | ¿Qué técnica uso en esta situación? |
-| §17 | Arranque: diagnóstico (§17.1), elección de metodología (§17.2), checklist Sprint 0 (§17.3), **§17.4 orden de artefactos**, errores frecuentes (§17.5) | ¿Por dónde empiezo? |
-
-Cada técnica de §16 trae un ejemplo del **Motor DSL** y otro «en contexto web» (e-commerce,
-SaaS, fintech, delivery).
-
-**§14.6 Mapeo SDD → Jira** (destilado): fase del roadmap → Fix Version · Épica → Epic ·
-US → Story · BT → Sub-task/Task · Sprint Plan → Sprint · NB → Initiative/Theme (o Label) ·
-CU → linked issue o Label · DoR → checklist en la Story · DoD → condiciones de transición a Done ·
-review → Sprint Report · retro → issues de mejora · velocity → Velocity Chart.
-
-**§17.4 Orden de construcción**: Visión → Épicas → Story Map (MVP = capa mínima) → US priorizadas
-MoSCoW → DoR y DoD → … (cada artefacto depende del anterior).
-
-### 2.3 Las otras tres piezas
-
-| Archivo | Estructura | Idea central |
-|---|---|---|
-| `Estudio-Guide.md` | §1 cuándo estás listo (3 insumos ↔ AG-00 / AG-01 / AG-02-03) · §2 Product Backlog en 4 pasos (visión, épicas, US + MoSCoW, DoR/DoD) · §3 ejemplos A clínica / B ferretería / C cursos online, con criterios de aceptación por US · §4 agrupar el backlog en épicas (`EP-01…05`) · §5 criterios de épica · §6 el patrón que se repite | Una épica es una **capacidad funcional completa**; tres criterios formales: independencia, tamaño mayor a un sprint, cohesión (§5). Primero la capacidad, después quién la usa |
-| `Caso-De-Estudio-1-Guide.md` | §1 caso · §2 US y escenarios originales · §3 cuatro problemas · §4 reescritura con criterios de aceptación US-01…03 · §5 resumen | Errores típicos: actor técnico en vez de rol de usuario, US que mezclan implementación con necesidad, escenarios sueltos sin US, falta de estructura |
-| `guia-organizacion-proyecto-jira.md` | P1 elementos de Jira (conceptos, tipos de issue, jerarquía, campos, MoSCoW, workflow, métricas, JQL) · P2 metodologías que propone Jira + técnicas de descomposición · P3 alta paso a paso (3.1–3.10) · P4 ejemplos: e-commerce, app de delivery, SaaS CRM, Motor DSL · anti-patrones | Versión operativa y resumida de la guía grande; declara basarse en `devs/metodos-agiles/metodologias-agiles-jira.md` del template |
-
-Anti-patrones de Jira (tabla final de `guia-organizacion-proyecto-jira.md`): todo «Must»,
-épicas sin descomponer, board fantasma, sprint elástico, refinamiento inexistente, daily
-eterna, velocity como KPI individual, US redactada como tarea técnica.
-
-## 3. UX/UI/DX (`Guides/UX-UI-Design/UX-UI-Guide/`)
-
-### 3.1 `UX-UI-Guide.md` — Marco teórico (1 714 líneas)
-
-Postura (§1.2): UX, UI y DX son **un continuo**; DX es UX cuando el humano es un desarrollador y la
-interfaz es código, contratos, errores y documentación. Rutas de lectura (§1.3) por perfil:
-diseñador, desarrollador/integrador de APIs, auditor académico.
-
-| § | Tema | Cuadro |
-|---|---|---|
-| 1 | Encuadre; preguntas guía de redacción (§1.4, retomadas en el checklist §12.2) | |
-| 2 | Nueve disciplinas: HCI, usabilidad, UX, UI, IxD, arquitectura de información, accesibilidad, service design, DX | C1 §2.10 |
-| 3 | Procesos: Garrett (5 planos), Doble Diamante, Design Thinking, Lean UX, Design Sprint; criterios de selección (§3.7) | C2 §3.6 |
-| 4 | 10 heurísticas de Nielsen, 8 reglas de oro de Shneiderman, leyes psicológicas y de interacción | C3 §4.4 |
-| 5 | ISO 9241-210:2019, ISO 9241-11:2018, **WCAG 2.2**, WAI-ARIA 1.2, IEEE 1063 / ISO/IEC 26514 | C4 (en §5.3) |
-| 6 | Sistemas de diseño: Atomic Design, ITCSS, Material 3 / HIG / Carbon / Polaris | C5 §6.4 |
-| 7 | Investigación cualitativa y cuantitativa, métricas estandarizadas | C6 §7.4 |
-| 8 | Web: paradigmas de respuesta, Core Web Vitals, IA aplicada, patrones UI, CSS, accesibilidad, forms inline vs on-submit, microinteracciones, casos, antipatrones | C7 §8.7.1 |
-| 9 | Móvil: mobile first, tipos de app, Material 3 vs HIG, ergonomía táctil, navegación, inputs, performance, accesibilidad, notificaciones, antipatrones | C8 §9.5.1 |
-| 10 | **DX en REST APIs**: métricas, estándares, modelos de error, patrones, versionado URL vs header, Diátaxis | C9 §10.4.2, C10 §10.6.1 |
-| 11 | Caso Motor DSL multi-target: mapa de usuarios, renderizado, WCAG 2.2 AA en el preview, **tolerancia formal preview ↔ output físico** | |
-| 12 | Tabla maestra pilar × proceso × norma × métrica (§12.1); checklist verificativo (§12.2) | |
-| A–C | Glosario · Bibliografía (B.1–B.10, APA 7) · Índice de cuadros | |
-
-Decisiones y criterios que conviene recordar:
-
-- **Versionado de API** (§10.6): URL path para APIs públicas con breaking changes poco
-  frecuentes; header con fecha (estilo Stripe) para SaaS con cambios frecuentes; query `?v=`
-  desaconsejado.
-- **Tolerancias formales en vez de buenas intenciones** (§11.5–§11.6): el preview no es WYSIWYG
-  estricto y eso se declara con tolerancias medibles.
-- **Validación de formularios** (§8.7): inline vs on-submit, con variante híbrida (Cuadro 7).
-- **Documentación como interfaz** (§10.7): Diátaxis aplicado a la DX.
-
-### 3.2 `metodologia-uix-ux.md` — Qué documentar en la sección UX (Borrador)
-
-| § | Contenido |
-|---|---|
-| 1 | Los tres artefactos de la sección: `flujos-de-usuario_v1.0.md` · `wireframes-descripcion_v1.0.md` · `guia-experiencia_v1.0.md` |
-| 2 | Inputs: los que vienen de los CU del análisis funcional (`SA-02`) y los que hay que pedir al cliente; preguntas concretas antes de empezar |
-| 3 | Plantillas normalizadas: flujos `FU-xx` (estilo Nielsen Norman Group: happy path, alternativos, error paths, diagrama textual), wireframes `WF-xx` (propósito, layout, componentes, estados vacío/carga/datos/error, notas, captura), guía de experiencia (principios, patrones, tono y voz, accesibilidad mínima, identidad visual) |
-| 4 | Articulación en la cadena: la arquitectura no puede diseñar la API sin los flujos |
-
-Llama `SA-03` a la sección UX; cita un `rules.md` que no está en el repo (H-11.07).
-
-## 4. Seguridad en red Windows (`Guides/Otros/Seguridad-Red-Windows-Guide/`)
-
-Única pieza de este índice con **frontmatter YAML** de guía (`doc_id`, `doc_type`, `title`,
-`status`, `origin: ia-assisted`, `confidence: alta`, `owner`, `last_review`, `audience`, `traces`).
-`traces` de la guía: `[ESC-TESTIGO, ESC-CORPUS, CUADERNO]`; del cuaderno: `[GUIA-PRINCIPAL,
-ESC-TESTIGO]`. `ESC-TESTIGO` y `ESC-CORPUS` **no** resuelven dentro de `Lab-Documentos` (H-11.08).
-
-### 4.1 Guía (`GUIA-PRINCIPAL`)
-
-Para quien sospecha que su servidor Windows fue intervenido y **no** tiene formación en redes ni en
-sistemas operativos: cada término se define antes de usarse y cada comando dice qué se espera ver.
-Recorrido: entender → preservar evidencia → leer registros → reconstruir → reproducir el ataque en
-laboratorio.
-
-| § | Tema | Clave |
-|---|---|---|
-| 1 | Qué vas a auditar: red/IP/puerto, AD y DC, **escenario `SRV-MADERA01`** (§1.4), cuentas y privilegios, tipos de logon, línea de base | Escenario ficticio: Windows Server 2019, DC + archivos + facturación, dominio `maderasur.local`, RDP publicado a internet |
-| 2 | Modelo de seguridad en cinco ideas: todo puede registrarse, Event ID, SID, correlación, el atacante también lo sabe | |
-| 3 | **Reglas de no daño**: problema del observador, orden de volatilidad (RFC 3227), mínima alteración, NIST SP 800-61, cuándo no seguir solo | |
-| 4 | Registro de eventos: anatomía, cómo leer los comandos, Visor / `Get-WinEvent` / `wevtutil`, reloj y zona horaria | |
-| 5 | Accesos: **4624** (logon y Logon Types), **4625** (fallos, fuerza bruta), **1102** (borrado del log), el silencio como evidencia | |
-| 6 | Persistencia: cuentas, servicios, tareas programadas, Autoruns | |
-| 7 | Lo vivo ahora: conexiones, procesos, sesiones | |
-| 8 | Hacer que el sistema registre lo que hoy no registra (auditoría avanzada, Sysmon, WEF) | |
-| 9 | Método de caza: juntar todo en un relato con evidencia | |
-| 10 | Pentesting I: encuadre, ética, laboratorio aislado | Autorización escrita o laboratorio propio |
-| 11 | Pentesting II: herramientas de la industria y la huella que dejan | «Atacar para aprender a defender» |
-| A | Montar y usar el laboratorio paso a paso | Generar la evidencia como atacante, investigar como defensor |
-| 12–13 | Referencias (documentación oficial) · Glosario | Glosario: DCSync, Kerberos, NTLM, LSASS, SID, Sysmon, WEF, MITRE ATT&CK… |
-
-Orden físico: el **Apéndice A** (l. 1140) está **antes** de §12 y §13 en el archivo, aunque el
-índice interno lo lista al final (H-11.09).
-
-### 4.2 Cuaderno (`CUADERNO`)
-
-9 bloques alineados con la guía (§1–2, §3, §4, §5, §6, §7, §8, §9, §10–11), dos tipos de
-ejercicio: **lectura** (sobre `SRV-MADERA01`, sin Windows) y **laboratorio** (marcados 🧪, sobre el
-laboratorio del Apéndice A). Cierra con **proyecto integrador** y **Soluciones** explicadas por
-bloque. Regla de oro: laboratorio aislado o autorización escrita, nunca sistemas ajenos.
-
-## Ejemplos y laboratorios del dominio
-
-No hay código ejecutable en estas tres carpetas. Lo práctico es:
-
-| Material | Cómo se usa |
-|---|---|
-| Ejemplos A/B/C de `Estudio-Guide.md` | Backlogs completos (visión, épicas, MoSCoW, DoR, DoD, criterios) en tres dominios |
-| P4 de `guia-organizacion-proyecto-jira.md` | Proyectos Jira de referencia: e-commerce, delivery, CRM, Motor DSL |
-| `Caso-De-Estudio-1-Guide.md` | Ejercicio de corrección de US (antes/después) |
-| Plantillas §3 de `metodologia-uix-ux.md` | Esqueletos `FU-xx` / `WF-xx` / guía de experiencia para copiar |
-| Laboratorio de seguridad (guía §10 y Apéndice A; cuaderno) | VMs aisladas; generar la evidencia como atacante y reconstruirla como defensor |
-
-## Relaciones con otras guías del repo
-
-| Tema de este dominio | Dónde lo trata el corpus propio |
-|---|---|
-| Scrum, Kanban, Canvas como productores de documentación | `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/80-Metodos-Agiles/` (`MET-SCRUM` en `Scrum.md`, más `Kanban.md`, `Canvas.md`, `Comparativa-y-Criterios.md`, `Manifiesto-y-Documentacion.md`, `README.md`) |
-| Perfil de agente Scrum Master (AG-06) | `Guides/IA/references/agentes-especialidades/AG-06-scrum-master.md` |
-| UX y flujo de usuario como sección documental | `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/95-Transversales/UX-UI-y-Flujo-de-Usuario.md` (`DOC-UX`) |
-| DX de APIs (cap. 10 del marco UX) | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/95-Transversales/Experiencia-del-Consumidor.md` (`TEM-DX`) |
-| Seguridad de aplicaciones (no de servidor) | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/70-Seguridad-y-Robustez/` (`FAM-SEG`) · `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/30-Arquitectura/Arquitectura-de-Seguridad.md` (`DOC-SECARQ`) |
-| Mapa general de lectura | `README.md` raíz (`LAB-DOCUMENTOS-README`) |
-
-La guía de seguridad Windows es **operativa/forense** (servidor, eventos, persistencia); las de
-`70-Seguridad-y-Robustez/` y `DOC-SECARQ` son de **diseño** de aplicaciones. No se enlazan entre sí.
-
-## Estado y vigencia
-
-| Pieza | Vigencia |
-|---|---|
-| Guía de seguridad + cuaderno | `status: vigente`, la más reciente del dominio (2026-09-18) |
-| `Guides/README.md` | `vigente`, revisado 2026-10-28 |
-| `UX-UI-Guide.md` | «Aprobado» (abril 2026), sin revisión posterior |
-| `metodologia-uix-ux.md` | «Borrador»; depende de un `rules.md` ausente |
-| Guías ágiles | «Activo» o sin estado; abril 2026; atadas al template Motor DSL |
-| Solapamiento | `guia-organizacion-proyecto-jira.md` resume la P2 de la guía grande (no es copia literal) |
-
-## Hallazgos del dominio
-
-| ID | Tipo | Ruta | Detalle |
+| Bloque | Secciones | Responde | Cita |
 |---|---|---|---|
-| H-11.01 | nombre-raro | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md` | Espacio **inicial** en el nombre; la cabecera lo declara sin espacio |
-| H-11.02 | version-contradictoria | ` Metodologias-Agiles-Jira-Guide.md`, `Estudio-Guide.md` | Cabecera «Versión 1.0», pero el control de cambios llega a 1.5 y 1.1 |
-| H-11.03 | nombre-declarado-distinto | `Estudio-Guide.md`, `Caso-De-Estudio-1-Guide.md`, `UX-UI-Guide.md`, `metodologia-uix-ux.md` | Nombre declarado ≠ archivo: `guia-de-estudio.md`, `caso-de-estudio-1.md`; pie de `UX-UI-Guide.md` → `marco-teorico-ux-ui_v1.0.md`; pie de `metodologia-uix-ux.md` → `SA-03_guia-documentacion-ux-ui_v1.0.md` |
-| H-11.04 | enlace-roto | `Guides/Metodologia-Agiles/Scrum-Guide/Caso-De-Estudio-1-Guide.md` (l. 7) | `guia-de-estudio.md` no existe; hoy es `Estudio-Guide.md`. Único enlace relativo roto del dominio (chequeo de todos los `](…)`) |
-| H-11.05 | nombre-raro | `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md` | «uix-ux» (errata probable de «ui-ux»); el título es «Guía de Documentación UX/UI» |
-| H-11.06 | rutas-de-origen | ` Metodologias-Agiles-Jira-Guide.md` §1.3 (l. 172–186); `guia-organizacion-proyecto-jira.md` (cabecera «Basado en») | Rutas `docs/00_contexto/…`, `docs/06_backlog-tecnico/…`, `devs/metodos-agiles/…` del template de origen; no resuelven acá (son texto, no enlaces) |
-| H-11.07 | referencia-ausente | `metodologia-uix-ux.md` §1 (l. 21) | «Los tres artefactos que define el `rules.md`»: no hay ningún `rules.md` en el repo. Además `SA-03`/`SA-02` son numeración del proyecto de origen |
-| H-11.08 | traza-externa | frontmatter de las dos piezas de seguridad | `ESC-TESTIGO` y `ESC-CORPUS` no son `doc_id` de ningún archivo de `Lab-Documentos`; según la ia-db anterior viven en los `OUTPUTs/` del prompt generador en el repo de documentación (sin verificar en esta corrida) |
-| H-11.09 | orden-fisico | `Beginning-Security-Windows-Network-Guide.md` | Apéndice A (l. 1140) va antes de §12 Referencias (l. 1192) y §13 Glosario (l. 1254) |
-| H-11.10 | sin-readme | `Guides/Metodologia-Agiles/`, `Guides/UX-UI-Design/`, `Guides/Otros/` | Sin `README.md` propio; `Guides/README.md` enlaza esas carpetas a secas. (Corrige a la ia-db v1.x: `Guides/README.md` ya **no** está vacío; tiene frontmatter e índice) |
-| H-11.11 | doc_id-generico | `Guides/Otros/Seguridad-Red-Windows-Guide/*` | `GUIA-PRINCIPAL` y `CUADERNO` sin prefijo de dominio; hoy no colisionan, pero son candidatos |
-| H-11.12 | sin-metadatos | `Guides/Metodologia-Agiles/**`, `Guides/UX-UI-Design/**` | Sin frontmatter ni `doc_id`; dos piezas ágiles sin campo de estado |
-| H-11.13 | binario-no-enlazado | `Guides/Metodologia-Agiles/Scrum-Guide/2020-Scrum-Guide-US.pdf` | Ningún `.md` del repo lo enlaza; contenido no leído en esta corrida |
-| H-11.14 | categoria-vs-carpeta | `Guides/README.md`, fila «Arquitectura» | Agrupa `Dot-NET-Arquitectura-Guide/`, que está en la raíz de `Guides/` y no dentro de `Arquitectura/`: la categoría no coincide con el árbol |
-| H-11.15 | origen-no-hallado | `UX-UI-Guide.md` | Autor «Equipo de documentación técnica»; prompt o fuente de generación no identificable desde este repo (sin verificar) |
+| Propósito y relación con SDD | 1 | Para quién es; cadena Visión → … → DevOps con rutas `docs/NN_…` | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L147-L194` |
+| Manifiesto | 2 | 4 valores, 12 principios, historia, Waterfall vs Ágil | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L195-L255` |
+| Scrum | 3 | Pilares, valores, roles, artefactos, eventos con timebox, reglas del sprint, diagrama | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L256-L476` |
+| Kanban | 4 | Principios, tablero con WIP, métricas, Scrum vs Kanban, cuándo Kanban | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L477-L561` |
+| Otras | 5 | XP, SAFe, LeSS, Scrumban y tabla comparativa | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L562-L625` |
+| User Stories | 6 | Vocabulario, formato, INVEST, Given/When/Then, jerarquía, estimación, priorización | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L626-L948` |
+| Métricas | 7 | Velocity, burndown, burnup, CFD, lead y cycle time | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L949-L1076` |
+| Anti-patrones | 8 | Backlog, ceremonias y adicionales (PO ausente, daily de 45 min, sprint elástico…) | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1077-L1120` |
+| Jira: base | 9–10 | Qué es, tipos de proyecto, tipos de issue, campos, prioridades, workflow, nomenclatura | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1125-L1268` |
+| Jira: configuración y uso | 11–13 | Proyecto Scrum paso a paso, flujo diario por ceremonia, reportes y JQL | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1269-L1527` |
+| Jira: releases e integraciones | 14–15 | Fix Versions como hitos, mapeo SDD → Jira, Git (Smart Commits), CI/CD, Confluence, chat, automatizaciones | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1528-L1673` |
+| Técnicas complementarias | 16 | Vertical slicing, Walking Skeleton, Tracer Bullet, Story/Example/Impact Mapping, Spike, ATDD, Mob, Shape Up, Dual-Track | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1674-L2665` |
+| Arranque | 17 | Diagnóstico, elección de metodología, checklist de Sprint 0, orden de artefactos, errores | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L2666-L2822` |
 
-## Para preguntas X → leé fuente Y
+Cada técnica de la sección 16 sigue el mismo molde: «Qué es», ejemplo del proyecto Motor DSL, ejemplo web (e-commerce, SaaS, fintech, delivery) y «cuándo usarlo / no usarlo». La tabla de decisión está en `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L2646-L2665`.
 
-| Necesitás saber… | Leé |
+### §3.2 Guía práctica: organizar un proyecto en Jira (721 líneas)
+
+Ruta: `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md`. Versión operativa y condensada de la anterior, con ejemplos por ámbito.
+
+| Parte | Responde | Cita |
+|---|---|---|
+| 1 — Elementos típicos | Conceptos, tipos de issue, jerarquía con alcance temporal, campos obligatorios, prioridades ↔ MoSCoW, workflow, reportes, JQL | `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L45-L184` |
+| 2 — Metodologías de Jira | Scrum, Kanban, cuándo cada una, Team-managed vs Company-managed, técnicas de descomposición | `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L185-L234` |
+| 3 — Paso a paso | Crear proyecto, board, épicas, US, sub-tareas, releases, componentes, sprints, flujo diario, integraciones | `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L235-L586` |
+| 4 — Ejemplos | E-commerce, app de delivery, SaaS B2B (CRM), Motor DSL | `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L587-L703` |
+| Anti-patrones | Tabla problema → solución: todo «Must» (forzar 60/20/20), épicas sin descomponer (stories de 3–8 SP), board fantasma, sprint elástico, refinamiento inexistente (10 % del sprint), daily de 45 min, velocity como KPI individual, US como tarea técnica | `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L704-L721` |
+
+### §3.3 Guía de estudio: cómo arrancar con Scrum (594 líneas)
+
+Ruta: `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md`. Didáctica, orientada a ejemplos.
+
+| Sección | Responde | Cita |
+|---|---|---|
+| 1 | Cuándo estás listo: idea, qué da y pide el sistema, cómo lo quiere el cliente (equivalencias AG-00 a AG-03) | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L30-L43` |
+| 2 | Los 4 pasos del Product Backlog, con DoR y DoD típicos | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L44-L143` |
+| 3 | Tres ejemplos completos: clínica (turnos), ferretería (inventario), cursos online | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L144-L480` |
+| 4 | Agrupar US en épicas: vista por épica y consolidada por prioridad | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L481-L520` |
+| 5 | Criterios para definir una épica | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L521-L565` |
+| 6 | El patrón de ocho elementos que se repite en cualquier dominio | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L566-L584` |
+
+### §3.4 Caso de estudio 1: tickets desde una app MAUI híbrida (139 líneas)
+
+Ruta: `Guides/Metodologia-Agiles/Scrum-Guide/Caso-De-Estudio-1-Guide.md`. Corrige US mal escritas aplicando la guía de estudio.
+
+| Sección | Responde | Cita |
+|---|---|---|
+| 1–2 | El caso (query parameter → REST → impresora térmica) y las US originales | `Guides/Metodologia-Agiles/Scrum-Guide/Caso-De-Estudio-1-Guide.md#L21-L51` |
+| 3 | Cuatro problemas: actor técnico, implementación en el enunciado, escenarios sueltos, estructura incompleta | `Guides/Metodologia-Agiles/Scrum-Guide/Caso-De-Estudio-1-Guide.md#L52-L80` |
+| 4 | US reescritas («Como operador…») y criterios Given/When/Then por US | `Guides/Metodologia-Agiles/Scrum-Guide/Caso-De-Estudio-1-Guide.md#L81-L118` |
+| 5 | Tabla problema → regla de la guía que aplica | `Guides/Metodologia-Agiles/Scrum-Guide/Caso-De-Estudio-1-Guide.md#L119-L130` |
+
+---
+
+## §4 Mapa de UX-UI-Design
+
+### §4.1 Marco teórico de UX/UI/DX (1714 líneas)
+
+Ruta: `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md`. Usa títulos de nivel 1 por capítulo. Propone tres rutas de lectura: diseñador, desarrollador/integrador de APIs y auditor académico (`Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L46-L55`).
+
+| Cap. | Tema | Responde | Cita |
+|---|---|---|---|
+| 1 | Encuadre | Propósito, alcance UX/UI/DX como continuo, rutas de lectura, 10 preguntas guía | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L34-L72` |
+| 2 | Fundamentos | HCI, usabilidad, UX, UI, IxD, AI (arquitectura de información), accesibilidad, service design, DX; Cuadro 1 | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L73-L164` |
+| 3 | Procesos | Garrett, Doble Diamante, Design Thinking, Lean UX, Design Sprint; Cuadro 2 y criterios | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L165-L265` |
+| 4 | Principios | 10 heurísticas de Nielsen, 8 reglas de Shneiderman, leyes (Fitts, Hick-Hyman, Miller, Tesler, Jakob, Postel); Cuadro 3 | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L266-L388` |
+| 5 | Normas | ISO 9241-210:2019, ISO 9241-11:2018, WCAG 2.2, WAI-ARIA 1.2, IEEE 1063 e ISO/IEC 26514 | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L389-L484` |
+| 6 | Sistemas de diseño | Atomic Design, ITCSS, Material 3, HIG, Carbon, Polaris; Cuadro 5 | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L485-L615` |
+| 7 | Investigación y métricas | Personas, journeys, blueprint, JTBD, card sorting, A/B, eye-tracking, SUS, NPS, CES; Cuadro 6 | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L616-L729` |
+| 8 | Web | Responsive, mobile first, Core Web Vitals, arquitectura de información aplicada, patrones (forms, tablas, dashboards), accesibilidad, validación inline vs on-submit, casos reales, antipatrones | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L730-L937` |
+| 9 | Móvil | Tipos de app, Material vs HIG, ergonomía táctil y thumb zones, navegación, inputs, accesibilidad, notificaciones, casos, antipatrones | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L938-L1131` |
+| 10 | DX en REST APIs | Métricas (TTFC, DORA, SPACE), estándares, modelos de error, patrones, versionado, Diátaxis | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1132-L1391` |
+| 11 | Caso aplicado | Motor DSL multi-target: usuarios, renderizado, WCAG en el preview, tolerancias preview ↔ ticket | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1392-L1491` |
+| 12 | Síntesis | Tabla maestra pilar × proceso × norma × métrica y checklist verificativo | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1492-L1528` |
+| Ap. A–C | Glosario, bibliografía APA en 10 grupos, índice de los 10 cuadros | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1529-L1714` |
+
+### §4.2 Guía de documentación UX/UI para SA-03 (324 líneas)
+
+Ruta: `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md`. Es una pieza de la cadena SDD de agentes (SA-02 → SA-03 → SA-05), no teoría de UX. Parte de «Los tres artefactos que define el `rules.md`», archivo que no existe en el repo (`Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L21-L21`). El nombre «uix-ux» es probable errata de «ui-ux»; el título es «Guía de Documentación UX/UI».
+
+| Sección | Responde | Cita |
+|---|---|---|
+| 1 | Qué cubren los tres entregables: `flujos-de-usuario`, `wireframes-descripcion`, `guia-experiencia` | `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L19-L58` |
+| 2 | Insumos: los que vienen de SA-02 (CU, RN, Given/When/Then) y los que se piden al cliente; 5 preguntas | `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L59-L94` |
+| 3 | Plantillas normalizadas de los tres documentos (FU-XX, WF-XX con estados de pantalla, guía de experiencia) | `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L95-L296` |
+| 4 | Cómo fluye la información de la conversación con el cliente hasta SA-05 (arquitectura) | `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L297-L324` |
+
+---
+
+## §5 Mapa de Otros: seguridad de red en Windows
+
+### §5.1 Guía principal: auditoría e investigación de intrusiones (1292 líneas)
+
+Ruta: `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md`. Para principiantes sin formación en redes; cada comando dice qué esperar. Las salidas son **ilustrativas**, derivadas de un escenario ficticio (`Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L20-L25`).
+
+| Sección | Responde | Cita |
+|---|---|---|
+| 1 | Red, IP y puerto; dominio y AD; escenario `SRV-MADERA01`; cuentas y privilegios; tipos de logon; línea de base e IoC | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L45-L118` |
+| 2 | Cinco ideas: todo puede quedar registrado, Event ID, SID, correlación por identificadores, el atacante también lo sabe | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L119-L169` |
+| 3 | No daño: efecto observador, orden de volatilidad (RFC 3227), mínima alteración, NIST SP 800-61, cuándo escalar | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L170-L227` |
+| 4 | Registro de eventos: anatomía, cómo ejecutar los comandos, tres formas de leer, reloj y zona horaria | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L228-L359` |
+| 5 | Accesos: 4624 (tipos de logon), 4625 (sub-estados, fuerza bruta), 1102 (borrado), 1100 y huecos | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L360-L521` |
+| 6 | Persistencia: cuentas nuevas, servicios, tareas programadas, Autoruns | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L522-L632` |
+| 7 | Lo vivo: conexiones, PID → proceso → archivo, sesiones, TCPView y Process Explorer | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L633-L769` |
+| 8 | Auditoría faltante: básica vs avanzada, las tres mejoras, Sysmon, WEF | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L770-L859` |
+| 9 | Método de caza: hipótesis, línea de tiempo, MITRE ATT&CK, hecho vs interpretación, checklist, causa raíz | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L860-L969` |
+| 10 | Pentesting I: autorización, laboratorio aislado, metodología | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L970-L1041` |
+| 11 | Pentesting II: Nmap, NetExec, BloodHound, ataques a credenciales, Metasploit/C2 y su huella | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L1042-L1139` |
+| Ap. A | Montar el laboratorio, generar la evidencia (rol atacante) e investigar (rol defensor) | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L1140-L1191` |
+| 12–13 | Referencias (Microsoft Learn, NIST, RFC, MITRE, herramientas) y glosario | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L1192-L1292` |
+
+Cada sección cierra con «Preguntas guía».
+
+### §5.2 Cuaderno de ejercicios (263 líneas)
+
+Ruta: `Guides/Otros/Seguridad-Red-Windows-Guide/Cuaderno-Ejercicios-Seguridad-Windows.md`. Nueve bloques alineados con la guía (bloque 1 ↔ §1–2 … bloque 9 ↔ §10–11) (`Guides/Otros/Seguridad-Red-Windows-Guide/Cuaderno-Ejercicios-Seguridad-Windows.md#L38-L184`), un proyecto integrador (`Guides/Otros/Seguridad-Red-Windows-Guide/Cuaderno-Ejercicios-Seguridad-Windows.md#L185-L199`) y soluciones por bloque (`Guides/Otros/Seguridad-Red-Windows-Guide/Cuaderno-Ejercicios-Seguridad-Windows.md#L200-L263`). La «regla de oro» repite la de autorización (`Guides/Otros/Seguridad-Red-Windows-Guide/Cuaderno-Ejercicios-Seguridad-Windows.md#L14-L20`). Dos tipos de ejercicio: de **lectura** (sobre el escenario o salidas dadas, sin Windows) y de **laboratorio** (marcados 🧪, en el laboratorio del Apéndice A) (`Guides/Otros/Seguridad-Red-Windows-Guide/Cuaderno-Ejercicios-Seguridad-Windows.md#L16-L16`).
+
+---
+
+## §6 Conceptos y decisiones clave
+
+### §6.1 Ágiles y Jira
+
+| Concepto | Qué dice la fuente | Cita |
+|---|---|---|
+| Roles Scrum | PO decide qué y en qué orden; SM facilita y no asigna tareas; Development Team decide el cómo técnico | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L284-L294` |
+| Eventos y timebox | Planning 2–4 h (sprint de 2 semanas), Daily 15 min, Review 1–2 h, Retro 1–1,5 h; refinamiento 1–2 h, «no es evento formal» | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L391-L404` |
+| Duración del sprint | «1 a 4 semanas»; en el proyecto de ejemplo, 2 | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L405-L411` |
+| Reglas del sprint | El Sprint Goal no cambia; no se agregan historias sin negociación; el PO puede cancelar; el DoD siempre se respeta | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L405-L424` |
+| Scrum vs Kanban | Cadencia, roles, compromiso (Sprint Backlog vs WIP), métricas (velocity/burndown vs lead/cycle time, throughput, CFD) | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L538-L551` |
+| INVEST | Seis atributos de una US (Bill Wake, 2003) con ejemplos ✅/❌ | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L726-L740` |
+| Planning Poker | Fibonacci 1, 2, 3, 5, 8, 13, 21, ∞, ☕ | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L864-L888` |
+| MoSCoW | Must ~60 % del esfuerzo; prioridades Jira Highest/High → Must, Medium → Should, Low → Could, Lowest → Won't | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L895-L914`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1227-L1236` |
+| WSJF | (valor + criticidad temporal + reducción de riesgo) / tamaño | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L915-L924` |
+| Workflow Jira | To Do → In Progress → In Review → QA → Done, con vueltas atrás; opcionales Blocked y Ready for QA | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1237-L1256` |
+| Nomenclatura | ÉPICA-XX, US-XXX, TK-XXX (task), BT-XXX (sub-task), BUG-XXX | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1257-L1268` |
+| Mapeo SDD → Jira | Fase de roadmap = Fix Version; NB = Initiative/Label; CU = Linked issue; DoD = condiciones de transición | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1573-L1591` |
+| Smart Commits | Clave del issue en el commit + `#comment`, `#time`, `#transición` | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1594-L1623` |
+| Elegir metodología | Scrum, Kanban, Scrumban, Scrum + Sprint 0 + XP, SAFe o LeSS según condición | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L2706-L2722` |
+| Sprint 0 | Checklist de arranque | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L2723-L2745` |
+| Jerarquía | Iniciativa (trimestral/anual) → Épica (2–8 sprints) → US (1 sprint) → tarea técnica (horas a 2–3 días) → sub-tarea (horas) → Bug | `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L78-L98` |
+| Regla para clasificar | Demostrable y cabe en un sprint = Story; demostrable y no cabe = Épica | `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L62-L77` |
+| DoR y DoD | DoR: ≥3 escenarios, estimada, dependencias, wireframes, aprobada por el PO. DoD: PR aprobado, cobertura ≥70 %, CI verde, prueba manual, aceptada en la Review | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L110-L143` |
+| Épica | Capacidad funcional completa; criterios: independencia, tamaño (> 1 sprint), cohesión; por actor sólo si los flujos son independientes | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L521-L565` |
+
+### §6.2 UX, UI y DX
+
+| Concepto | Qué dice la fuente | Cita |
+|---|---|---|
+| Nueve disciplinas | Foco, output, audiencia y norma de cada una (HCI … DX) | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L149-L164` |
+| Elegir el proceso | Mal definido y con tiempo → Doble Diamante o Design Thinking; urgencia → Design Sprint; en producción con métricas → Lean UX; Garrett como vocabulario | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L255-L265` |
+| Heurísticas | Nielsen (10) y Shneiderman (8), con ejemplo de checkout antes/después y cuadro comparativo | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L270-L305`, `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L368-L388` |
+| WCAG 2.2 | POUR, niveles A/AA/AAA, cambios respecto de 2.1, cuadro aplicado a un formulario de pago | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L418-L463` |
+| Métricas UX | SUS, NPS, CES y métricas de tarea; Cuadro 6 | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L687-L729` |
+| Validación de formularios | Inline (Wroblewski, 2009) vs on-submit, Cuadro 7 | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L862-L894` |
+| Ergonomía móvil | Fitts aplicado, thumb zones (Hoober); tamaños mínimos de toque: HIG 44 × 44 pt, Material 48 × 48 dp, WCAG 2.2 (2.5.8) 24 × 24 px CSS en AA, 2.5.5 44 × 44 px CSS en AAA | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L975-L999` |
+| Métricas DX | TTFC / Time to Hello World, DORA y SPACE | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1149-L1181` |
+| Errores de API | El mismo error en cinco estilos, Cuadro 9, códigos HTTP correctos | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1195-L1279` |
+| Patrones DX | Idempotency keys, expandables, paginación por cursor, conditional requests, rate-limit headers, webhooks | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1280-L1320` |
+| Versionado | URL para APIs públicas con cambios lentos; header con fecha para SaaS con cambios frecuentes; query `?v=` desaconsejado (Cuadro 10) | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1321-L1357` |
+| Tolerancias preview ↔ ticket | ±0 en caracteres, columnas, wrapping y alto de texto; ±1 línea con QR/imagen; test de snapshot en CI | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1458-L1481` |
+| Tabla maestra | Pilar × proceso × norma × métrica primaria | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1494-L1505` |
+| Entregables SA-03 | Flujos (happy path, alternativos, errores, decisiones), wireframes textuales con estados, guía de experiencia | `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L19-L58` |
+| Dependencia SA-03 → SA-05 | «SA-05 no puede diseñar una API correctamente sin SA-03» | `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L297-L324` |
+
+### §6.3 Seguridad en Windows
+
+| Concepto | Qué dice la fuente | Cita |
+|---|---|---|
+| Orden de volatilidad | Memoria → conexiones y procesos → sesiones → eventos → archivos → respaldos (RFC 3227) | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L176-L190` |
+| Mínima alteración | Leer antes que cambiar; anotar cada comando, hora y cuenta; usar una cuenta separada | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L191-L199` |
+| NIST SP 800-61 | La guía cubre sobre todo «detección y análisis»; contención y recuperación se escalan | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L200-L210` |
+| 4624 y tipos de logon | Tipo 10 = RDP; con IP pública de origen es el indicio central del caso | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L364-L415` |
+| 4625 y sub-estados | `0xC000006A` contraseña incorrecta de usuario existente (fuerza bruta); `0xC0000064` usuario inexistente (enumeración); `0xC0000072` deshabilitada; `0xC0000234` bloqueada. `0xC0000071` es del 4776, no del 4625 | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L416-L450` |
+| 1102 | Vaciado del log de Seguridad; garantía sólo contra el vaciado completo; MITRE T1070.001 | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L451-L486` |
+| Silencio como evidencia | 1100 y huecos temporales: un registro demasiado limpio es un IoC. El 1100 también aparece en cada apagado normal: suma sólo si no hubo apagado legítimo | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L487-L495` |
+| Tres mejoras de auditoría | Creación de procesos (4688; no viene habilitada y la línea de comandos exige una política aparte: dos pasos), gestión de cuentas y grupos (4720, 4732/4728, 4724), acceso a recursos compartidos (5140) | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L797-L813` |
+| Sysmon y WEF | Telemetría con su propio canal; centralizar para que un borrado local no destruya la prueba | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L814-L846` |
+| MITRE ATT&CK | Mapeo del caso: T1110, T1136, T1543, T1053, T1071, T1070.001 | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L896-L910` |
+| Checklist reproducible | Hora → lo vivo → accesos → persistencia → integración → preparación → escalar | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L915-L945` |
+| Causa raíz | RDP publicado (se cierra el 3389, acceso por VPN), auditoría de fábrica (avanzada + Sysmon), cuentas con privilegios de más, sin evidencia centralizada (WEF) | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L946-L956` |
+| Pentest legítimo | Autorización escrita, alcance explícito, no daño | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L974-L985` |
+
+---
+
+## §7 Ejemplos, casos y laboratorios
+
+| Material | Dónde | Cómo se usa |
+|---|---|---|
+| Ejemplos de backlog completos (clínica, ferretería, cursos) | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L144-L480` | Copiar el patrón Visión → Épicas → Backlog → DoR → DoD → criterios por US |
+| Caso MAUI de impresión de tickets | `Guides/Metodologia-Agiles/Scrum-Guide/Caso-De-Estudio-1-Guide.md#L21-L130` | Ejercicio de corrección de US: comparar lo original con lo reescrito |
+| Ejemplos Jira por ámbito (e-commerce, delivery, CRM, Motor DSL) | `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L587-L703` | Plantilla de épicas, componentes y releases por tipo de producto |
+| Ejemplos de técnicas (Motor DSL y web) | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1674-L2665` | Cada técnica tiene un ejemplo propio y uno web |
+| Cadena de artefactos de arranque | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L2746-L2805` | Orden: Visión → Épicas → … con plantilla de visión |
+| Caso Motor DSL multi-target (UX/DX) | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1392-L1491` | Aplicar heurísticas, WCAG y tolerancias a un producto con preview y salida física |
+| Plantillas FU, WF y guía de experiencia | `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L95-L296` | Rellenar para producir los entregables de SA-03 |
+| Escenario `SRV-MADERA01` (ficticio) | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L70-L84` | Hilo conductor de todos los comandos y salidas ilustrativas: pyme ficticia, único servidor Windows Server 2019 (controlador de dominio + archivos + facturación) con RDP publicado a internet y «vicios de administración» heredados |
+| Laboratorio aislado (hipervisor, víctima Windows Server 2019 de evaluación, Kali, red host-only) | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L986-L1008`, `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L1140-L1191` | Armar VMs, snapshot, atacar como atacante y luego investigar como defensor |
+| Proyecto integrador | `Guides/Otros/Seguridad-Red-Windows-Guide/Cuaderno-Ejercicios-Seguridad-Windows.md#L185-L199` | Reproducir el caso completo y escribir un informe de una página con Event IDs, MITRE y causa raíz |
+
+La guía de seguridad trae comandos ofensivos de laboratorio (por ejemplo, fuerza bruta con Hydra en `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L1157-L1183`): sólo valen dentro del laboratorio aislado y con autorización (`Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L974-L985`).
+
+---
+
+## §8 Relaciones con otros índices
+
+| Tema de este dominio | Relación | Índice |
+|---|---|---|
+| Mapa de categorías de `Guides/` (filas «Metodologías», «UX/UI», «Otros») | El README de Guides es del maestro | ver 00 |
+| Cadena SDD (Visión → Necesidades → Especificación → Arquitectura → Backlog) y agentes AG-00…AG-11 (AG-06 Scrum Master y AG-07 Gestión de Proyectos Ágiles), SA-02/SA-03/SA-05 | La guía Jira, la de estudio y la de SA-03 se apoyan en ella sin definirla | ver 10 |
+| Scrum, Kanban, Canvas y Manifiesto como productores de documentación (`Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/80-Metodos-Agiles/`, `MET-SCRUM`, `MET-KANBAN`, `MET-CANVAS`…) | Corpus propio con frontmatter que trata los mismos métodos desde la documentación; no se enlazan con las guías de este dominio | ver 01 |
+| UX y flujo de usuario como sección documental (`DOC-UX`) y arquitectura de seguridad de aplicaciones (`DOC-SECARQ`) | Contraparte documental del marco UX y de la seguridad; la guía Windows es operativa y forense, aquellas son de diseño | ver 01 |
+| DX en REST APIs: modelos de error, códigos HTTP, versionado, paginación, idempotencia; `TEM-DX` y la familia de seguridad `FAM-SEG` | El marco UX los trata como experiencia del desarrollador; el diseño REST completo está en otro índice | ver 04 |
+| Diátaxis, IEEE 1063, ISO/IEC 26514 y documentación como interfaz | Se mencionan en UX §5.5 y §10.7 | ver 01 |
+| Smart Commits, ramas con clave de issue, Jira + CI/CD | La guía Jira remite a una guía de versionado que no está en el repo; el modelo de ramas del repo es otro | ver 08 |
+| ATDD y Given/When/Then como pruebas de aceptación | Técnica 16.8 de la guía Jira (`Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L2179-L2304`); ningún índice trata ATDD, el más cercano es el de pruebas E2E | ver 07 |
+| Frontmatter (`doc_id`, `status`, `traces`), prefijos de IDs (US, EP, BT, CU, RN) y glosario entre guías | Transversal | ver 14 |
+| Motor DSL / ESC/POS como proyecto de ejemplo | Aparece en ágiles y UX; también en guías de IA y SDD | ver 10 |
+
+---
+
+## §9 Hallazgos del dominio
+
+| # | Hallazgo | Evidencia | Impacto |
+|---|---|---|---|
+| H1 | **Nombre de archivo con espacio inicial:** `Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md`. La cabecera lo declara sin espacio. El verificador de la ia-db sólo reconoce citas sin espacios en la ruta, así que ignora las citas a este archivo; en la verificación 2b se comprobaron todas (rango dentro del archivo) con un script aparte. | Inventario de la etapa 0; `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L3-L3` | Enlaces frágiles; rutas difíciles de escribir en la terminal |
+| H2 | **Enlace roto comprobado:** el Caso de estudio enlaza `guia-de-estudio.md`, que no existe; el archivo real es `Estudio-Guide.md`. | `Guides/Metodologia-Agiles/Scrum-Guide/Caso-De-Estudio-1-Guide.md#L1-L9`; comprobado resolviendo cada enlace relativo `](…)` de los 8 archivos contra el árbol de ed622b1 (es el único roto) | El lector no llega a la guía base |
+| H3 | **Referencias huérfanas a otro repositorio:** la guía Jira cita `../docs/NN_…/…_v1.0.md` y `../devs/…` (product backlog, DoR, DoD, plantillas de review y retro, roadmap, AG-06 y AG-07, guía de versionado). No hay `docs/` ni `devs/` en Lab-Documentos; van en backticks, no como enlace. Los agentes AG-06 y AG-07 sí existen en `Guides/IA/references/agentes-especialidades/`. | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L167-L194`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L361-L361`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L386-L387`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1081-L1081`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1094-L1094`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1617-L1617` | El lector busca archivos que no están; conviene leerlos como «del proyecto de origen» |
+| H4 | **Metadatos desalineados con los nombres reales:** el Estudio se llama `guia-de-estudio.md`, el Caso `caso-de-estudio-1.md`, la guía SA-03 cierra como `SA-03_guia-documentacion-ux-ui_v1.0.md` y el marco UX como `marco-teorico-ux-ui_v1.0.md`; la guía Jira declara «Versión 1.0» pero su control de cambios llega a 1.5, y el Estudio, a 1.1; la de organización dice basarse en `devs/metodos-agiles/metodologias-agiles-jira.md` del repositorio de plantilla SDD. Huellas de importación desde otro repo. | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L1-L8`, `Guides/Metodologia-Agiles/Scrum-Guide/Caso-De-Estudio-1-Guide.md#L1-L9`, `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L297-L324`, `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1714-L1714`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1-L8`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L2823-L2836`, `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L585-L594`, `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L1-L8` | Trazabilidad confusa |
+| H5 | **Duplicación ágil:** la guía de organización repite tablas de la guía Jira casi literalmente (prioridades ↔ MoSCoW, Scrum vs Kanban, técnicas). El umbral para dividir una épica es inconsistente **dentro de cada una** de las dos guías: «más de 8 historias» en la tabla de jerarquía y «más de 8-10» en la regla práctica. | `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L117-L130` vs `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1227-L1236`; `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L93-L93` vs `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L289-L289`; `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L806-L806` vs `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L657-L657` | Dos fuentes para la misma regla; usar la guía Jira como canónica |
+| H6 | **Tres nomenclaturas para la misma cadena SDD:** rutas `docs/00_contexto…` (guía Jira), códigos AG-00…AG-03 (Estudio) y SA-02/SA-03/SA-05 (guía UX). El Estudio agrupa «AG-02/AG-03: Especificación funcional y UX»; en `Guides/IA/references/agentes-especialidades/` AG-03 es el «Especialista en Developer Experience (DX)», aunque su carpeta SDD es `docs/03_ux-ui/`. Choque más fuerte en los SA: en la guía UX, SA-02 produce los CU, SA-03 es UX y SA-05 la arquitectura; en el prompt de refinamiento de `Guides/IA/references/`, SA-02 es Product Manager, SA-03 Analista de Negocio y SA-05 Especialista DX. | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L167-L194`, `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L30-L43`, `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L59-L94`, `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L297-L324`, `Guides/IA/references/agentes-especialidades/AG-03-especialista-dx.md#L1-L3`, `Guides/IA/references/refinamiento_docs/prompt_refinanmiento.md#L44-L73` | Choque de prefijos entre guías (para el 14) |
+| H7 | **Vigencia:** la guía Jira usa «Development Team» como rol; la Scrum Guide de noviembre de 2020 (la carpeta trae un PDF con ese nombre, no leído y no enlazado desde ningún `.md`) dice «The Scrum Team consists of one Scrum Master, one Product Owner, and Developers» (versión oficial en línea, `https://scrumguides.org/scrum-guide.html`, consultada el 2026-12-10). La guía de seguridad cita NIST SP 800-61 Rev. 2 y avisa que existe Rev. 3 (2025); su tabla de fases es la de Rev. 2. | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L284-L294`, `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L1236-L1244`, `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L200-L210` | Terminología y marco a revisar |
+| H8 | **Trazas sin destino:** el frontmatter de seguridad declara `traces: [ESC-TESTIGO, ESC-CORPUS, …]`; esos `doc_id` no aparecen en ningún otro archivo del repo (`grep -rl` en ed622b1). Además, el Apéndice A está entre §11 y §12, aunque el índice interno lo lista al final. | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L1-L12`, `Guides/Otros/Seguridad-Red-Windows-Guide/Cuaderno-Ejercicios-Seguridad-Windows.md#L1-L12`, `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L26-L44` | Trazabilidad declarada que no se puede seguir |
+| H9 | **Frontmatter desparejo:** sólo los dos documentos de seguridad tienen YAML; los seis de ágiles y UX usan encabezado en negrita. La guía UX usa un `#` por capítulo. | §2.2 de este índice | Para la convención transversal (ver 14) |
+| H10 | **Prefijo de épica doble:** el Estudio numera `EP-01…EP-05`; la tabla de nomenclatura de la guía Jira propone `ÉPICA-XX`. | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L481-L506`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1257-L1268` | Elegir uno al adoptar las guías |
+| H11 | **`doc_id` genéricos:** `GUIA-PRINCIPAL` y `CUADERNO` no llevan prefijo de dominio; hoy no colisionan con otro `doc_id` del repo. | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L1-L12`, `Guides/Otros/Seguridad-Red-Windows-Guide/Cuaderno-Ejercicios-Seguridad-Windows.md#L1-L12` | Riesgo de colisión si entra otra guía con el mismo esquema (ver 14) |
+| H12 | **Referencias ausentes en la guía SA-03:** cita un `rules.md` que no existe en el repo; el nombre de archivo «uix-ux» parece errata. Además, los dispositivos van a `PROJECT-README Sección 7` en la tabla de insumos y a la «Sección 4 (actores y dispositivos)» en el diagrama de la cadena. | `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L21-L21`, `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L70-L81`, `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L297-L310` | La guía está en «Borrador»: leerla como esquema, no como norma |
+
+Las demás anclas internas (`#…`) de los 8 archivos resolvieron contra sus propios títulos con una normalización tipo GitHub (sin verificar en el renderizador de GitHub).
+
+---
+
+## §10 Para la pregunta X, leé la fuente Y
+
+| Pregunta | Fuente |
 |---|---|
-| Qué categorías de guías hay y dónde está cada una | `Guides/README.md` |
-| Por dónde arrancar un proyecto Scrum | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md` §1–§2 · ` Metodologias-Agiles-Jira-Guide.md` §17 |
-| Qué es una épica y cómo agrupar US | `Estudio-Guide.md` §4–§5 |
-| Cómo redactar una US (INVEST, Given/When/Then) | ` Metodologias-Agiles-Jira-Guide.md` §6 · `Caso-De-Estudio-1-Guide.md` §3–§4 |
-| Scrum vs Kanban vs otros | ` Metodologias-Agiles-Jira-Guide.md` §4.5, §5.5 |
-| Cómo dar de alta un proyecto en Jira | `guia-organizacion-proyecto-jira.md` P3 · ` Metodologias-Agiles-Jira-Guide.md` §11 |
-| Prioridades Jira ↔ MoSCoW, JQL | ` Metodologias-Agiles-Jira-Guide.md` §10.3, §13.7 |
-| Dónde va cada artefacto SDD en Jira | ` Metodologias-Agiles-Jira-Guide.md` §14.6 |
-| Qué técnica de descomposición usar | ` Metodologias-Agiles-Jira-Guide.md` §16.13 |
-| Heurísticas de Nielsen / reglas de Shneiderman | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md` §4 |
-| WCAG 2.2, WAI-ARIA, ISO 9241 | `UX-UI-Guide.md` §5 |
-| Material 3 vs HIG, patrones móviles | `UX-UI-Guide.md` §6.4, §9 |
-| DX de una API REST (errores, versionado) | `UX-UI-Guide.md` §10 · `TEM-DX` |
-| Qué documentos produce la sección UX | `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md` §1, §3 |
-| Investigar una intrusión en Windows | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md` §3–§9 |
-| Qué significan 4624 / 4625 / 1102 | Guía de seguridad §5 |
-| Montar el laboratorio de pentesting | Guía de seguridad §10 y Apéndice A |
-| Practicar | `Cuaderno-Ejercicios-Seguridad-Windows.md` |
+| ¿Qué son el Manifiesto Ágil y sus 12 principios? | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L195-L255` |
+| ¿Qué hace cada rol de Scrum y qué no hace? | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L282-L351` |
+| ¿Cuánto dura cada ceremonia y qué entra y sale de ella? | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L391-L404` |
+| ¿Elijo Scrum o Kanban (o Scrumban, SAFe, LeSS)? | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L538-L561`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L2706-L2722` |
+| ¿Cómo escribo una User Story y sus criterios de aceptación? | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L683-L796` |
+| ¿Cómo estimo y priorizo (Planning Poker, MoSCoW, WSJF, valor/esfuerzo)? | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L847-L948` |
+| ¿Qué miden velocity, burndown, burnup, CFD, lead y cycle time? | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L949-L1076` |
+| ¿Qué anti-patrones ágiles hay y cómo se corrigen? | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1077-L1120`, `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L704-L721` |
+| ¿Cómo creo y configuro un proyecto Scrum en Jira? | `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L235-L586`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1269-L1349` |
+| ¿Qué tipo de issue uso y con qué prefijo? | `Guides/Metodologia-Agiles/Scrum-Guide/guia-organizacion-proyecto-jira.md#L62-L98`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1257-L1268` |
+| ¿Cómo uso JQL y los reportes de Jira? | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1442-L1527` |
+| ¿Dónde va cada artefacto SDD (fase, NB, CU, DoR, DoD) en Jira? | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1573-L1591` |
+| ¿Cómo vinculo commits y PR con Jira? | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L1592-L1673` |
+| ¿Qué técnica de descomposición uso (slicing, skeleton, story mapping, spike…)? | `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L2646-L2665` |
+| ¿Por dónde empiezo un proyecto ágil desde cero? | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L30-L143`, `Guides/Metodologia-Agiles/Scrum-Guide/ Metodologias-Agiles-Jira-Guide.md#L2666-L2822` |
+| ¿Cómo defino una épica? | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L521-L565` |
+| ¿Qué va en el DoR y en el DoD? | `Guides/Metodologia-Agiles/Scrum-Guide/Estudio-Guide.md#L110-L143` |
+| ¿Qué errores típicos tiene una US mal escrita? | `Guides/Metodologia-Agiles/Scrum-Guide/Caso-De-Estudio-1-Guide.md#L52-L130` |
+| ¿Qué diferencia hay entre UX, UI, IxD, AI y DX? | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L73-L164` |
+| ¿Qué proceso de diseño elijo? | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L245-L265` |
+| ¿Qué heurísticas y leyes aplico para evaluar una interfaz? | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L266-L388` |
+| ¿Qué exige WCAG 2.2 y cómo pruebo accesibilidad? | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L418-L463`, `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L832-L861` |
+| ¿Qué design system tomo de referencia? | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L555-L615` |
+| ¿Cómo mido la UX (SUS, NPS, CES)? | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L687-L729` |
+| ¿Qué cambia en móvil (thumb zones, navegación, permisos)? | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L938-L1131` |
+| ¿Cómo diseño errores, versionado y docs de una API pensando en DX? | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1132-L1391` |
+| ¿Qué tolerancia acepto entre una vista previa y la salida física (ticket)? | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1458-L1491` |
+| ¿Qué checklist uso antes de cerrar un documento o diseño UX? | `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md#L1506-L1528` |
+| ¿Qué entrega el agente SA-03 y qué le pido al cliente? | `Guides/UX-UI-Design/UX-UI-Guide/metodologia-uix-ux.md#L19-L94` |
+| Sospecho que entraron a mi servidor Windows: ¿por dónde empiezo sin romper nada? | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L170-L227`, `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L915-L945` |
+| ¿Cómo detecto fuerza bruta por RDP y un acceso conseguido? | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L364-L450` |
+| ¿Cómo sé si borraron el registro de seguridad? | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L451-L508` |
+| ¿Cómo busco cuentas, servicios o tareas de persistencia? | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L522-L632` |
+| ¿Cómo veo conexiones y procesos sospechosos en vivo? | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L633-L769` |
+| ¿Qué auditoría activo para la próxima vez (auditpol, Sysmon, WEF)? | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L770-L859` |
+| ¿Cómo armo la línea de tiempo y la mapeo a MITRE ATT&CK? | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L860-L969` |
+| ¿Cómo practico pentesting de forma legal y segura? | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L970-L1041`, `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L1140-L1191` |
+| ¿Qué huella deja cada herramienta ofensiva? | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L1042-L1139` |
+| ¿Dónde está la documentación oficial de cada evento? | `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md#L1192-L1253` |
+| Quiero ejercicios con solución | `Guides/Otros/Seguridad-Red-Windows-Guide/Cuaderno-Ejercicios-Seguridad-Windows.md#L38-L263` |
+
+---
 
 ## Fuentes
 
-- `Guides/README.md`
-- `Guides/Metodologia-Agiles/Scrum-Guide/` (cinco archivos; el PDF sólo inventariado)
-- `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md`, `metodologia-uix-ux.md`
-- `Guides/Otros/Seguridad-Red-Windows-Guide/Beginning-Security-Windows-Network-Guide.md`,
-  `Cuaderno-Ejercicios-Seguridad-Windows.md`
-- `git log` de las tres carpetas (82b2fe1, 9401ad5, 85e6099, 69c80c7, 4510b22)
-- Referencia de hallazgos previos: ia-db v1.x, índice `09_IA-Agiles-UX-y-Otros.md` (re-verificado)
+`Guides/Metodologia-Agiles/**`, `Guides/UX-UI-Design/**`, `Guides/Otros/**`
 
-**Vigencia**: 2026-11-16 · fuente `Lab-Documentos` `main` 34929f2.
+- Inventario de la etapa 0 del indexado (dominio 11): cantidades de líneas, binario y commit `82b2fe1`.
+- `Guides/README.md` (sólo para la fila de categorías; lo indexa el 00).
+- `Guides/IA/references/agentes-especialidades/` (sólo para comprobar que AG-03 es «especialista DX» y que AG-06 y AG-07 existen; lo indexa el 10).
+- `Guides/IA/references/refinamiento_docs/prompt_refinanmiento.md` (sólo para la numeración SA de H6; lo indexa el 10).
+- Existencia y `doc_id` de las piezas relacionadas de §8 (`80-Metodos-Agiles/`, `DOC-UX`, `DOC-SECARQ`, `TEM-DX`, `FAM-SEG`); las indexan el 01 y el 04.
+- Scrum Guide 2020 en línea (`https://scrumguides.org/scrum-guide.html`), sólo para H7.
+- Comprobaciones propias sobre la copia de ed622b1: resolución de los enlaces relativos y anclas de los 8 archivos, `grep -rl` de `ESC-TESTIGO` y `ESC-CORPUS`, existencia de `docs/` y `devs/` en la raíz.

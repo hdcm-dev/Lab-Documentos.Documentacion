@@ -1,271 +1,548 @@
-# 06 · Metodología del entorno de desarrollo
+# 06 · Metodología de entorno de desarrollo
 
-> **Propósito**: cómo hace un equipo que edita en Windows con Visual Studio, en Linux y en devcontainers para obtener **el mismo resultado del mismo commit** y poder demostrar después con qué entorno se construyó cada artefacto. Cubre codificación y finales de línea, política de texto, toolchain, dependencias, contenedores/devcontainers, procedencia, compuertas y la solución políglota .NET + Node.js + Python, con un laboratorio de 74 experimentos ejecutables en Docker.
-> **Fuente primaria**: `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md` (`GUIA-ENT-DEV`, v1.1.0, `vigente`, `last_review` 2026-10-09, 3 637 líneas) y su laboratorio `Guides/Metodologia-Entorno-Desarrollo/Examples/` (342 archivos versionados; 343 con la guía).
-> **Verificado contra**: `Lab-Documentos` en `main` 34929f2 (2026-11-15), el 2026-11-16. El dominio no cambió desde su último commit (68902e4, 2026-10-11): `git diff 68902e4 34929f2 -- Guides/Metodologia-Entorno-Desarrollo` vacío; todo lo de abajo se re-verificó igual contra la fuente actual.
+> **Propósito**: destilar el dominio `Guides/Metodologia-Entorno-Desarrollo/` —una guía de estudio de 3637
+> líneas y su laboratorio `Examples/` (342 archivos, 74 experimentos)— sobre cómo obtener **el mismo resultado
+> del mismo commit** en Windows con Visual Studio, Linux, WSL, devcontainers y CI: codificación y finales de
+> línea, toolchain, dependencias, contenedores, procedencia y compuertas, en .NET, Node.js y Python, por
+> separado y juntos. Sirve para responder sin abrir la guía y para saber qué sección o experimento abrir.
+> **Fuente primaria**: `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md`
+> (`doc_id: GUIA-ENT-DEV`, v1.1.0, `status: vigente`, `last_review: 2026-10-09`) y
+> `Guides/Metodologia-Entorno-Desarrollo/Examples/README.md`.
+> **Vigencia**: ia-db 3.0 · Lab-Documentos main ed622b1 (2026-12-09) · generado 2026-12-10. El dominio no cambió
+> desde la ia-db 2.0 (`git diff 34929f2 ed622b1 -- Guides/Metodologia-Entorno-Desarrollo` vacío; último commit `68902e4`).
 
-Convención de este índice: las rutas son relativas a `Lab-Documentos/`. Para abreviar, **`GUIA`** = `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md` y **`EX/`** = `Guides/Metodologia-Entorno-Desarrollo/Examples/`. `§n` remite a secciones de `GUIA`; `E<n>-<m>` a experimentos de su Anexo E.
+## §1 En una pantalla
 
-## En una pantalla
+- **Qué es**: una guía que parte de un caso (un sistema .NET heredado con unos cien `.cs`/`.razor` en cp1252 que
+  compilaba en Windows y fallaba en Linux) y lo usa de hilo para recorrer, capa por capa, qué fijar, cómo hacerlo
+  cumplir y cómo registrarlo (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L22-L24`, `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L119-L130`).
+- **Idea central**: el entorno es una **pila de seis capas** (bytes del fuente → toolchain → grafo de
+  dependencias → SO e imagen → proceso de build → metadatos/procedencia); cada capa tiene su fuente de verdad en
+  el repo y, si el repo calla, la aporta la máquina (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L288-L316`). La
+  tesis, literal: «**Lo que el repositorio no declara, lo aporta quien construye**» (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L178`).
+- **Tesis operativa**: declarar no alcanza; hace falta una herramienta que **falle** (`npm ci`,
+  `dotnet restore --locked-mode`, `uv sync --locked`, `global.json` con `rollForward: disable`) y una **compuerta
+  única** igual en el hook y en la CI (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L267-L287`, `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1898-L1911`).
+- **Un contenedor no lo resuelve todo**: fija la capa 4 (y la 2 si trae el toolchain), sólo por digest, y la 5 para
+  quien usa la misma definición; no fija los bytes del fuente, ni el grafo, ni los metadatos (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L356-L359`).
+- **Evidencia**: 223 fuentes fechadas (Anexo D, B01–B223) y 74 experimentos en contenedores con salidas
+  versionadas; todo se corrió en Linux x86_64 con Docker, **nada en Windows** (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L26`, `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3590-L3596`).
+- **Ojo con la vigencia**: base .NET 8 / SDK 8.0.425, fuera de soporte desde el 2026-11-10 (lo avisa la propia
+  guía); plantillas y solución siguen en `net8.0` (§7.1). Orden de adopción en 10 pasos: §4.11.
 
-- **Un caso real como hilo** (GUIA §1): ~100 `.cs`/`.razor` en cp1252 compilaban en Windows y fallaban en Linux (`CS1056` en un identificador, `?` en literales). Se arregló pasándolos a UTF-8 con BOM, pero sin política escrita. La guía lo reproduce con un ejemplo sintético (E1-01) y lo usa para recorrer **seis capas** del entorno.
-- **Tesis central**: «**Lo que el repositorio no declara, lo aporta quien construye**» (§1.3). Cada capa tiene una *fuente de verdad* en el repo, una herramienta que la **hace cumplir** (no sólo declara) y una CI que **arbitra**.
-- **El contenedor no lo resuelve todo** (§3.5, §8.2.1): fija SO y, por digest, el toolchain; no fija los bytes del fuente (E5-1), ni el grafo, ni la procedencia.
-- **Visual Studio no entra al devcontainer** para .NET (hallazgo negativo documentado, §8.2.4) → el devcontainer es una comodidad que reproduce la CI, no el lugar donde vive la política.
-- **Todo es evidencia**: cada salida citada se ejecutó (2026-10-07 / 2026-10-09) y está versionada en `EX/*/salidas/`; 223 fuentes `[B01]–[B223]` con fecha de consulta (Anexo D). **Nada corrió en Windows**: lo de Windows está rotulado **[no verificado]**.
+## §2 Inventario
 
-## Inventario de la guía
+### §2.1 Totales (del inventario de la etapa 0)
 
-| Ruta | doc_id | Versión | Estado | Líneas | Qué es |
-|---|---|---|---|---|---|
-| `GUIA` | `GUIA-ENT-DEV` | 1.1.0 (2026-10-09) | `vigente` | 3 637 | Guía de estudio única del dominio; `doc_type: study-guide`, `origin: ai-assisted`, `owner`: cuenta personal del autor |
-| `EX/README.md` | — | — | — | 45 | Índice del laboratorio: carpeta ↔ IDs ↔ cómo correr |
-| `EX/<carpeta>/README.md` (×10) | — | — | — | 35–227 | Requisitos, comandos y qué demuestra cada experimento |
+343 archivos de texto, 13 340 líneas. Último commit que tocó la carpeta: `68902e4` (2026-10-11).
 
-Frontmatter de `GUIA` (líneas 1–18), datos útiles: `entorno_validado` (Linux x86_64 con Docker; .NET SDK 8.0.425 y 10.0.400, 11.0.100-rc.1; Node 22.23.2 y 24.21.0; Python 3.12.14/3.12.15; uv 0.12.23; git 2.39.5 y 2.47.3), `traces` (P-01…P-10, R-01–R-03, R-06, R-07, R-PROF, R-PRIV; mapeados en Anexo F, que aclara que R-04 y R-05 «regían el proceso de trabajo, no la guía»), `related: [../GitFlow, ../Despliegue, ../Dot-NET-Arquitectura-Guide/Dot-NET-Arquitectura-Guide.md]` (las tres rutas existen), `laboratorio: Examples/`.
+| Carpeta / archivo | Archivos | Líneas | de ellas en `salidas/` | Capítulo de la guía |
+|---|---:|---:|---|---|
+| `Metodologia-Entorno-Desarrollo-Guide.md` | 1 | 3637 | — | §0–§12 y anexos A–F |
+| `Examples/README.md` + `Examples/.gitignore` | 2 | 51 | — | índice del laboratorio |
+| `Examples/N0-modelo-de-capas-y-reproducibilidad/` | 27 | 576 | 10 / 160 | §3 |
+| `Examples/N1-codificacion-y-finales-de-linea/` | 39 | 1176 | 20 / 485 | §4 |
+| `Examples/N2-politica-de-texto-y-remediacion/` | 27 | 1375 | 9 / 509 | §5 |
+| `Examples/N3-fijacion-del-toolchain/` | 45 | 811 | 6 / 267 | §6 |
+| `Examples/N4-congelamiento-de-dependencias/` | 28 | 810 | 7 / 332 | §7 |
+| `Examples/N5-entornos-en-contenedores/` | 28 | 534 | 9 / 174 | §8 |
+| `Examples/N6-procedencia-y-trazabilidad/` | 34 | 804 | 7 / 195 | §9 |
+| `Examples/N7-compuertas-y-gobierno/` | 40 | 1423 | 10 / 474 | §10 |
+| `Examples/N8-integracion-poliglota/` | 44 | 1431 | 8 / 428 | §11 |
+| `Examples/A-plantillas/` | 28 | 712 | 1 / 126 | Anexo A |
+| **Total** | **343** | **13 340** | 87 / 3150 | |
 
-Historia (GUIA, «Control de cambios»): 1.0.0-borrador (2026-10-07, 71 experimentos) → 1.0.0-rc.1 → 1.0.0 → **1.1.0** (los tres el 2026-10-09; tres ciclos de revisión integral). El encabezado de 1.1.0 dice 74 experimentos; el conteo de IDs del Anexo E da 74 (verificado).
+Por tipo: 97 `.sh`, 87 `.txt` (salidas), 27 `.json`, 15 `.csproj`, 15 `.cs`, 14 `.md`, 11 `.py`, 9 `.toml`, 10 sin extensión
+(Dockerfile, hooks) y archivos de configuración (`.python-version`, `.nvmrc`, `.editorconfig`, `.gitattributes`…).
 
-## Estructura de la guía
+### §2.2 Árbol comentado
 
 ```text
-GUIA
-├── 0  Cómo usar la guía ........ dos lecturas (Recorrido / Consulta), ruta mínima, marcas, laboratorio
-├── 1  El caso .................. cp1252 → CS1056 / U+FFFD; por qué Windows lo tapa; qué quedó abierto
-├── 2  Marco .................... ESC-01..05 · CTX-NET/NODE/PY/POLI · ACT-DEV/ARQ/OPS/REV · matrices
-├── 3  Pila de capas ............ definiciones, 6 capas, «qué fija cada mecanismo», mapa «estoy acá → qué aplico»
-├── 4  Codificación y EOL ....... el fenómeno, lector por lector
-├── 5  Política de texto ........ decidir · declarar · verificar · migrar (capa 1)
-├── 6  Toolchain ................ global.json, .nvmrc/devEngines, .python-version/requires-python (capa 2)
-├── 7  Dependencias ............. locks, restauración estricta, CPM, registros (capa 3)
-├── 8  Contenedores ............. qué fija/no fija, etiqueta vs digest, devcontainer, convivencia Windows (capa 4)
-├── 9  Procedencia .............. metadatos, determinismo, SBOM, SLSA y firma (capas 5–6)
-├── 10 Compuertas y gobierno .... compuerta única, CI árbitro, revisor, descongelar, sin protección de rama
-├── 11 Solución políglota ....... capítulo central de integración (.NET + Node + Python)
-├── 12 Hoja de ruta ............. 10 pasos de adopción + contrato YAML de validaciones
-└── Anexos A plantillas · B checklists por actor · C glosario (86 términos) · D bibliografía (B01–B223)
-          E laboratorio (índice de experimentos) · F trazas, límites, no verificado · Control de cambios
+Guides/Metodologia-Entorno-Desarrollo/
+├── Metodologia-Entorno-Desarrollo-Guide.md   guía única (v1.1.0), 13 capítulos + anexos A–F
+└── Examples/                                 laboratorio; todo corre en Docker
+    ├── README.md                             tabla carpeta ↔ IDs E<n>-<m> ↔ cómo correr
+    ├── N0-…/  capa1-bytes … capa6-procedencia   un experimento por capa (E0-1…E0-6, E0-2b, E0-5b)
+    ├── N1-…/  e1-*.sh, generar.py, sonda-codepage/  matriz de lectores de texto (E1-01…E1-13)
+    ├── N2-…/  politica/, tools/, e1-…e8-…       política .editorconfig/.gitattributes, compuerta, migración (E2-1…E2-8)
+    ├── N3-…/  01-…06-                           global.json, SDK/compilador, Node engines, Python, chequeo (E3-1…E3-7)
+    ├── N4-…/  e1-…e5-                           lock NuGet, CPM, source mapping, npm/pnpm/yarn, uv/pip/Poetry (E4-1…E4-5)
+    ├── N5-…/  e1-…e8-                           qué fija un contenedor, etiqueta vs digest, devcontainer (E5-1…E5-8, E5-5b)
+    ├── N6-…/  e1-…e6-, fuente-*/                metadatos, determinismo, npm pack, wheel, SLSA+cosign, SBOM (E6-1…E6-6, E6-2b)
+    ├── N7-…/  compuerta/, 01-…07-               compuerta única, hooks, revisor, CI, pre-receive, bots (E7-1…E7-7, E7-5b)
+    ├── N8-…/  solucion/, imagen/, e1-…e6-       repo políglota de referencia .NET+Node+Python (E8-1…E8-6)
+    └── A-plantillas/  repo/, verificar.sh       las plantillas del Anexo A en sus rutas reales (EA-1)
 ```
 
-**Plantilla de capítulo** (§4 a §11, §0.2): Definición → Cómo funciona → Qué propone la industria (.NET, Node.js, Python) → Aplicación por escenario y contexto → Ejemplos concretos → Preguntas guía (con respuesta) → Criterios de calidad → Plantilla (remite al Anexo A) → Práctica. Por eso `§n.3` es siempre «industria», `§n.6` «preguntas guía», `§n.9` «práctica».
+Fuente del árbol: `Guides/Metodologia-Entorno-Desarrollo/Examples/README.md#L9-L20`.
 
-### Qué responde cada parte
+## §3 Mapa de la estructura interna
 
-| Sección | Responde | Entrada típica |
+### §3.1 La guía, sección por sección (qué responde cada una)
+
+| Sección | Líneas | Responde |
 |---|---|---|
-| §0.2 | En qué orden leer; experimento mínimo por capítulo (E0-6, E1-01, E2-2, E3-1, E4-2, E5-1, E6-2, E7-1, E8-1) | Primera lectura |
-| §0.3 | Qué significan `[Bnn]`, `E4-2`, **[criterio]**, **[no verificado]**, **[observado]**, **[interpretación]** | Leer cualquier afirmación |
-| §0.4 | Cómo correr el laboratorio; `DOCKER_CONFIG` temporal; vías desde Windows (no probadas) | Reproducir |
-| §1 | Por qué el mismo `.cs` compila en Windows y no en Linux | El síntoma del caso |
-| §2 | Vocabulario de escenarios, contextos y actores; quién lidera/aplica/verifica cada capítulo (§2.4) | Asignar responsabilidades |
-| §3.1 | Definiciones: fijar ≠ congelar; declarar ≠ hacer cumplir; determinista ≠ reproducible ≠ hermética; deriva; procedencia | Discusiones de vocabulario |
-| §3.2–§3.3 | Las seis capas y, por mecanismo, **qué deja libre** | «¿Esto alcanza?» |
-| §3.4 | Qué propiedad necesita un equipo (reproducible sólo si hay que demostrar ante un tercero) | Dimensionar el esfuerzo |
-| §3.6 | Mapa por **síntoma**, por escenario, por contexto y por archivo a tocar | Diagnóstico rápido |
-| §4 | Cómo supone la codificación cada lector (Roslyn, Razor, Node, Python, git); `CodePage`; cuándo el EOL cambia el binario | Entender el fenómeno |
-| §5 | Tabla de BOM/EOL por extensión, variantes A/B, migración de heredado en commit mecánico verificable | Escribir `.editorconfig`/`.gitattributes` |
-| §6 | Qué fija `global.json` y qué no; `rollForward` atado a usar lock; `devEngines`; `required-version` de uv | Fijar SDK/runtime |
-| §7 | Locks y restauración estricta por ecosistema; CPM no es lock; mapeo de fuentes | Congelar paquetes |
-| §8 | Etiqueta vs digest; `devcontainer.json` (image/build/features/lock); clon Windows montado en Linux; imagen dev vs CI | Devcontainers |
-| §9 | Qué graba el SDK; `ContinuousIntegrationBuild`, `SOURCE_DATE_EPOCH`; SBOM y alcance; niveles SLSA y firma | «¿Con qué se construyó?» |
-| §10 | Compuerta única (texto · toolchain · grafo), hooks, CI árbitro, lista del revisor, ADR para descongelar, límites sin protección de rama | Gobierno |
-| §11 | Qué se rompe primero con los tres ecosistemas; punto único de versiones; frontera de la build A/B; imagen única vs por componente; SBOM políglota | Monorepo políglota |
-| §12 | Orden de adopción (10 pasos) y contrato de validaciones | Plan de adopción |
-| Anexo A | 18 plantillas comentadas (A.1–A.18), verificadas juntas en EA-1 | Copiar una plantilla |
-| Anexo B | Checklists por actor (B.1 DEV, B.2 ARQ, B.3 OPS, B.4 REV) | Definición de «hecho», PR |
-| Anexo F | Qué pedido cubre cada sección; lo no verificado; interpretaciones; datos volátiles | Límites de la evidencia |
+| §0 Cómo usar | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L53-L116` | Alcance y exclusiones; dos lecturas (Recorrido/Consulta); ruta mínima de un experimento por capítulo; marcas de procedencia; cómo correr el lab |
+| §1 El caso | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L117-L195` | Qué pasó, reproducción, por qué Windows lo tapaba, qué dejó abierta la corrección |
+| §2 Marco de referencia | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L196-L262` | Escenarios ESC-01…05, contextos CTX-NET/NODE/PY/POLI, actores ACT-DEV/ARQ/OPS/REV, matrices |
+| §3 Pila de capas | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L263-L433` | Vocabulario (fijar, congelar, determinista, reproducible, hermética, deriva); seis capas; qué fija cada mecanismo; mapa «estoy acá → qué aplico» |
+| §4 Codificación y EOL | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L434-L639` | Cómo lee Roslyn un archivo sin BOM; `CS1056`; `CodePage`; cómo supone la codificación cada lector; cuándo el EOL cambia el programa |
+| §5 Política de texto | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L640-L947` | Quién manda (`.editorconfig` vs `.gitattributes`); EOL; BOM por extensión; compuerta de texto; migración de un heredado |
+| §6 Toolchain | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L948-L1152` | `global.json` y `rollForward`; Node (`.nvmrc`, `engines`, `devEngines`, `packageManager`); Python (`requires-python`, `.python-version`, `required-version`); gestores de versión |
+| §7 Dependencias | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1153-L1343` | Lock NuGet, CPM, source mapping, RID; npm/pnpm/Yarn; uv/Poetry/pip/PEP 751 |
+| §8 Contenedores | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1344-L1580` | Qué fija un contenedor; etiqueta o digest; `devcontainer.json`; convivencia con Visual Studio; imagen dev vs CI |
+| §9 Procedencia | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1581-L1834` | Qué graba el SDK; build determinista; SBOM (formato, alcance); SLSA y firma |
+| §10 Compuertas | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1835-L2107` | Dónde se verifica cada cosa; compuerta única; hooks; CI como árbitro; qué mira el revisor; descongelar; límites sin protección de rama; roles |
+| §11 Solución políglota | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2108-L2470` | Capítulo central: qué se rompe primero, política raíz, punto único de versiones, frontera de la build, imagen única o por componente, SBOM de los tres |
+| §12 Hoja de ruta | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2471-L2525` | Orden de adopción en 10 pasos, quién, qué queda verificable; contrato YAML |
+| Anexo A | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2526-L3113` | 18 plantillas comentadas (A.1–A.18) |
+| Anexo B | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3114-L3164` | Listas de verificación por actor |
+| Anexo C | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3165-L3257` | Glosario del dominio (86 términos) |
+| Anexo D | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3258-L3489` | Bibliografía B01–B223 con URL y fecha de consulta |
+| Anexo E | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3490-L3564` | Tabla de experimentos (66 filas, 74 IDs): ID, qué demuestra, carpeta, salida |
+| Anexo F | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3565-L3623` | Trazas a pedidos P-01…P-10 y R-nn; límites; no verificado; interpretaciones; datos volátiles |
+| Control de cambios | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3624-L3637` | 1.0.0-borrador → 1.0.0-rc.1 → 1.0.0 → 1.1.0, todo entre el 2026-10-07 y el 2026-10-09 |
 
-## Marco de referencia (§2)
+### §3.2 Estructura repetida en §4–§11
 
-| Tipo | IDs | Nota clave |
+Cada capítulo de §4 a §11 tiene nueve partes: Definición → Cómo funciona → Qué propone la industria → Aplicación
+por escenario y contexto → Ejemplos → Preguntas guía → Criterios de calidad → Plantilla → Práctica (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L68`). Para la pregunta «cómo se
+aplica en mi escenario», ir a la subsección n.4 del capítulo; para «cómo distingo una versión buena», a la n.7.
+
+### §3.3 Marcas de procedencia (propias de esta guía)
+
+`[Bnn]` (fuente del Anexo D, con fecha) · `E<n>-<m>` (experimento del Anexo E) · **[criterio]** (recomendación propia)
+· **[no verificado]** (sin motivo escrito: «requiere Windows») · **[observado]** (medido, no descrito por el fabricante,
+con versión) · **[interpretación]** (inferencia no medida). Fuente: `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L85-L99`.
+Las convenciones de marcas comunes a varias guías van en el 14 (ver 14).
+
+### §3.4 Marco de referencia (vocabulario por ID)
+
+Escenarios ESC-01 Windows + VS (donde el problema no se ve) · ESC-02 Linux/macOS · ESC-03 WSL 2 · ESC-04 Devcontainer
+· ESC-05 CI. Contextos CTX-NET · CTX-NODE · CTX-PY · CTX-POLI (variante transversal: heredado o nuevo). Actores
+ACT-DEV · ACT-ARQ · ACT-OPS · ACT-REV (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L200-L233`). La procedencia se **produce** sólo en la CI; en las
+estaciones sirve para diagnosticar **[criterio]** (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L250`).
+
+## §4 Conceptos y decisiones clave
+
+### §4.1 Vocabulario que la guía sostiene con un único sentido
+
+| Término | Sentido adoptado | No confundir con |
 |---|---|---|
-| Escenarios | **ESC-01** Windows + Visual Studio · **ESC-02** Linux/macOS · **ESC-03** WSL 2 · **ESC-04** Devcontainer · **ESC-05** CI | ESC-01 es donde el problema **no se ve**; ESC-02 donde aparece; macOS se trata como Linux |
-| Contextos | **CTX-NET** · **CTX-NODE** · **CTX-PY** · **CTX-POLI** | Variante transversal: heredado vs repo nuevo |
-| Actores | **ACT-DEV** · **ACT-ARQ** · **ACT-OPS** · **ACT-REV** | ARQ lidera §3, §5–§7, §11; OPS lidera §8–§10; la procedencia se **produce** sólo en la CI **[criterio]** |
+| Capa | parte del entorno declarada en un mismo tipo de archivo, leída por una herramienta, que falla de un mismo modo | capa de imagen Docker |
+| Declarar / hacer cumplir | escribir el valor / que una herramienta **falle** si no coincide (`engines` sólo advierte) | «el archivo existe» |
+| Rango | NuGet elige la versión **más baja** que satisface; npm `^` y uv, la **más alta** | versión |
+| Fijar (*pin*) | una versión exacta de **una** entrada | congelar |
+| Congelar (*lock*) | resultado completo de la resolución (transitivas, hash) en un archivo generado | «congelar el entorno» |
+| Determinista | propiedad de una herramienta | reproducible (propiedad de una build completa) |
+| Hermética | sistema de build aislado del host; ningún nivel SLSA vigente la exige | contenedor |
+| Deriva (*drift*) | diferencia entre lo declarado y lo construido sin commit que la explique | actualización por PR |
+| Procedencia | atestación que identifica el artefacto por digest y dice cómo se produjo; desde SLSA L2 la genera y firma una plataforma alojada | registro sin firmar |
 
-## Las seis capas (§3.2)
+Fuente: `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L267-L287`. El glosario
+completo del dominio está en el Anexo C (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3165-L3257`).
 
-```mermaid
-flowchart BT
-    C1["1 · Bytes del fuente<br/>.editorconfig · .gitattributes"] --> C2["2 · Toolchain<br/>global.json · .nvmrc/devEngines · .python-version"]
-    C2 --> C3["3 · Grafo<br/>packages.lock.json · package-lock.json · uv.lock"]
-    C3 --> C4["4 · SO e imagen<br/>FROM …@sha256 · devcontainer.json"]
-    C4 --> C5["5 · Proceso de build<br/>script de CI · Directory.Build.props · SOURCE_DATE_EPOCH"]
-    C5 --> C6["6 · Metadatos y procedencia<br/>versión+SHA · SBOM · atestación"]
-    C4 -. "la imagen puede traer el toolchain" .-> C2
-```
+### §4.2 Las seis capas
 
-| Capa | Si el repo calla, la aporta… | Cómo se rompe | Experimento | Capítulo |
-|---|---|---|---|---|
-| 1 Bytes | El editor y el git de cada estación | Compila en una plataforma y no en otra; commits de BOM/EOL | E0-1 | §4, §5 |
-| 2 Toolchain | El SDK más alto instalado; el `PATH`; la imagen | Mismo fuente, otra DLL | E0-2 | §6 |
-| 3 Grafo | El resolvedor el día que corre | Un rango resuelve otra versión | E0-3a/b/c | §7 |
-| 4 SO/imagen | El host o la etiqueta el día de la descarga | Misma etiqueta, otros bytes | E0-4 | §8 |
-| 5 Proceso | Lo que cada uno tipea o configura | Rutas y fechas incrustadas | E0-5 | §9 |
-| 6 Metadatos | Nadie | No se puede contestar «¿con qué se construyó?» | E0-6 | §9 |
-
-Regla de lectura (§3.2): la falla de una capa inferior no se arregla en una superior (un lock no compensa un fuente en cp1252). Ampliación 1.1.0 (E5-8, enunciada en §8.2.2 punto 1 y aplicada en §9.6, §11.3): **los bytes de un artefacto .NET gestionado los decide la capa 2 exacta**, no la 4 (mismo SDK en tres bases Linux → misma DLL y PDB); de ahí los dos caminos de CI (imagen propia por digest o runner alojado con acciones por SHA).
-
-## Decisiones y criterios clave (destilado)
-
-| Tema | Decisión de la guía | Dónde | Evidencia |
+| Capa | Fuente de verdad (.NET · Node · Python) | Si el repo calla | Experimento |
 |---|---|---|---|
-| Fenómeno | Roslyn intenta UTF-8, falla y relee con la página ANSI del sistema (1252 en Windows en español; UTF-8 tolerante en Linux → U+FFFD). Identificador con U+FFFD → `CS1056`; literal → corrupción silenciosa | §1.2, §4.2.1–4.2.2 | E1-01, E1-02 |
-| EOL | `* text=auto eol=lf` (A.2) o `* text=auto`; ambas dejan el índice en LF. `.cmd`/`.bat` CRLF; `.sh` LF obligatorio. **git no expande llaves** en `.gitattributes` | §5.2.2, §5.2.4 | E2-1, E5-7 |
-| Codificación por extensión | UTF-8 siempre; el BOM lo decide **el lector** donde hay uno (`.sh`, `.json`, `pyproject.toml` sin BOM; `.ps1` con BOM para PS 5.1) y **la convención** en la familia .NET: `.razor`/`.cshtml`/`.sln` con BOM; `.slnx` sin; `*.cs` y proyectos, una de dos **declarada** | §5.2.3 | E2-5, E2-6, E2-8 |
-| Variante A / B | Repo nuevo → A (sin BOM, `dotnet format` normaliza). Heredado ya convertido con BOM (el caso) → B (`utf-8-bom` en `*.{cs,csproj,props,targets}`) | §5.2.3, A.1 | EA-1 (1b, 1c) |
-| Migración de heredado | Commit mecánico verificado por script (`0 con cambio de contenido`), aparte; `.git-blame-ignore-revs` en commit **posterior** con el SHA final en `main` | §5.2.6, A.15 | E2-2 |
-| `rollForward` | Por defecto **con lock**: `disable` + `packages.lock.json` en ejecutables + `RestoreLockedMode` en CI + `NU1603` como error. Alternativa sin lock: `latestPatch`/`latestFeature` + SDK registrado por la CI. Mezclar lock con `rollForward` permisivo → `NU1004` en CI. Va en ADR | §6.4 | E3-1, E3-6 |
-| Declarar vs hacer cumplir | `engines` sólo advierte; `devEngines`, `npm ci`, `dotnet restore --locked-mode`, `uv sync --locked` fallan | §3.1, §3.3, §6.2.3 | E0-2b, E3-3 |
-| CPM | `Directory.Packages.props` **no es lock**: con CPM sin lock no se garantiza la versión pedida | §7.2.1 | E4-2 |
-| Imágenes | **Digest** en toda imagen que construye lo publicado (`repo:tag@sha256:…`); actualización como PR (bot o workflow); cadencia mínima mensual. Fijar digest sin proceso de actualización «congela vulnerabilidades» | §8.2.2 | E0-4, E5-2 |
-| Devcontainer | «Mismo SDK, no misma imagen»: etiqueta **fija** de SDK y SO + `global.json`, o la misma receta (`build.dockerfile`) que la CI; `devcontainer-lock.json` + `--frozen-lockfile`. La CLI monta la raíz del repo git, no la carpeta abierta | §8.2.2–8.2.3, §8.2.6 | E5-5, E5-5b, E5-6 |
-| Convivencia Windows | «El repo declara, las estaciones obedecen, la CI arbitra»; el artefacto publicado sale **sólo** de la CI | §8.2.4 | [B123][B124][B125] |
-| Repo Windows en Linux | `dubious ownership`, archivos «modificados», `bash\r`, `Permission denied`, `obj/` de root → todos capa 1 o UID; se corrigen en el repo (`eol`, `--chmod=+x`) o con `--user` | §8.2.5 | E5-3, E5-4 |
-| Procedencia | Para el caso (privado, equipo chico): **registro del entorno** (A.17) + SBOM junto al artefacto. SLSA L2 exige que firme la plataforma; BuildKit sale con `builder.id` vacío (ni L1); clave propia con cosign = «L1 firmado por un inquilino» | §9.2.4 | E6-5 |
-| Compuerta única | Un programa, tres pasos (texto · toolchain · grafo), tres alcances (`--staged`, `--base`, todo); **archivo presente sin su herramienta = rojo**; hook sin lógica propia | §10.2.2, A.11 | E7-1, E7-7 |
-| Sin protección de rama | La CI avisa pero no impide (`main` queda roto); impedir = rama protegida (plan), `pre-receive` propio o compuerta en el **acto irreversible** (publicar) | §10.2.7 | E7-5 |
-| Descongelar | Todo lo que depende de la versión se mueve **en el mismo PR**; ADR para SDK/runtime, `rollForward`, política de texto, compuerta | §10.2.6, A.16 | E7-4 |
-| Políglota: texto | Lo primero que se rompe **no** es C#: shebangs, `JSON.parse`, `tomllib`, comparaciones propias. Política por extensión pasa los 15 lectores | §11.2.1–11.2.2 | E8-1 |
-| Políglota: versiones | Un archivo nativo por ecosistema **donde lo busca su herramienta** (`.python-version` dentro del proyecto uv, no en la raíz); la compuerta lo hace «único». mise/asdf como lectores, no fuente | §11.2.3 | E8-2 |
-| Frontera de build | **A**: MSBuild llama a npm y uv (F5 en VS; requiere imagen con los tres runtimes; usa el Node del `PATH`). **B**: orquestador `build.sh` (CI). Ambos deben dar la misma DLL en `Release`; `.esproj` reescribe el lock por defecto | §11.2.5 | E8-3, E8-4 |
-| Imagen única vs por componente | Única para devcontainer, frontera A y CI de un artefacto; por componente si se publican por separado. Misma DLL byte a byte; el tamaño no decide | §11.2.6–11.2.7 | E8-5 |
-| SBOM políglota | Tres documentos distintos: artefacto (2 componentes), dependencias declaradas (4), entorno de build (~900). Mínimo los dos primeros + procedencia | §11.2.8 | E8-6 |
+| 1 · Bytes | `.editorconfig` + `.gitattributes` (iguales para los tres) | editor y git de cada estación | E0-1 |
+| 2 · Toolchain | `global.json` · `.nvmrc`/`devEngines` · `.python-version`/`requires-python` | el SDK más alto instalado, el `PATH`, la imagen | E0-2 |
+| 3 · Grafo | `packages.lock.json` (+CPM) · `package-lock.json` · `uv.lock` | el resolvedor, el día en que corre | E0-3a/b/c |
+| 4 · SO e imagen | `FROM …@sha256:…`, `devcontainer.json` | el host o la etiqueta el día de la descarga | E0-4 |
+| 5 · Proceso | script de build, `Directory.Build.props`, `SOURCE_DATE_EPOCH` | lo que cada uno tipea o configura | E0-5 |
+| 6 · Metadatos | lo generan la CI y sus herramientas (registro, SBOM, atestación) | nadie: se pierde | E0-6 |
 
-## Hoja de ruta de adopción (§12)
+Regla de apilamiento: la falla de una capa inferior no se arregla en una superior; la única excepción es que la
+imagen (4) puede **traer** el toolchain (2) sin ser su fuente de verdad
+(`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L288-L316`). La tabla
+«qué fija cada mecanismo y qué deja libre» (17 mecanismos) está en
+`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L317-L342`.
 
-| Paso | Qué | Quién | Lo que queda verificable | Capítulo |
-|---|---|---|---|---|
-| 1 | Inventariar capa 1 (`iconv`, `head -c3`, `git ls-files --eol`) | ARQ | Una lista, no una impresión | §4.5 |
-| 2 | Tabla por extensión → `.editorconfig` + `.gitattributes`; convención .NET | ARQ | Commit 1 (política) | §5.2.3, A.1, A.2 |
-| 3 | Migración mecánica + `.git-blame-ignore-revs` | ARQ, REV | `0 con cambio de contenido` | §5.2.6 |
-| 4 | Activar compuerta en CI y hook versionado (A.11) | OPS | CI roja ante cp1252, BOM o CRLF indebidos | §5.2.5, §10.2.2 |
-| 5 | SDK con soporte; fijar toolchain (`global.json` + ADR de `rollForward`, `devEngines`, `.python-version`) | ARQ, OPS | `A compatible .NET SDK was not found` / `EBADDEVENGINES` | §6 |
-| 6 | Congelar grafo (locks, restauración estricta) | ARQ, OPS | `NU1004` / `EUSAGE` / «needs to be updated»; sin lock, `NU1603` como error | §6.4, §7 |
-| 7 | Dónde corre la CI: imagen propia por digest o runner alojado con acciones por SHA | ARQ, OPS | La compuerta pasa en la CI y falla si se desalinea | §8.2.2, A.12 |
-| 8a | `ContinuousIntegrationBuild`, `SOURCE_DATE_EPOCH`, registro del entorno, SBOM | OPS | Artefacto, registro y SBOM publicados juntos | §9 |
-| 8b | Procedencia firmada si hay consumidor externo | OPS | Procedencia verificable con su firmante/`builder.id` | §9.2.4 |
-| 9 | Gobierno: `CODEOWNERS`, bots con enfriamiento, ADR, compuerta en publicación | ARQ, OPS | Ningún cambio de versión sin PR | §10 |
-| 10 | Revisión políglota | ARQ | EA-1 y E8-1…E8-6 como referencia | §11 |
+### §4.3 Qué propiedad necesita un equipo **[criterio]**
 
-Pasos 1–4 responden la pregunta 1 del caso (codificación), 5–7 la 2 (congelar), 8a la 3 (con qué se construyó); 8b, la misma ante un tercero; 9 la sostiene en el tiempo; 10 amplía a la solución integrada (GUIA §12, tras la tabla).
+No romper entre Windows, Linux y devcontainer → capas 1–4 declaradas y verificadas. Saber con qué se construyó
+algo publicado → registro del entorno por capa grabado por la CI. Demostrar que un binario sale de un commit →
+build reproducible + procedencia firmada. Aislar del host y la red → hermética, que excede a un equipo chico salvo
+requisito externo (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L343-L355`).
 
-## Plantillas (Anexo A ↔ `EX/A-plantillas/repo/`)
+### §4.4 Capa 1: codificación, EOL y política de texto (§4–§5 de la guía)
 
-| Anexo | Archivo | Ruta en el repo de ejemplo |
+- **Mecanismo del caso**: sin BOM y sin `CodePage`, Roslyn intenta UTF-8 estricto y, si falla, decodifica con un
+  *fallback*; en Linux eso deja U+FFFD, que no forma identificador (`CS1056`) y en un literal sólo corrompe el
+  texto (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L453-L488`).
+- **`CodePage`** es un remedio con dos trampas: con `CodePage` el compilador **no** prueba UTF-8 (contra lo que
+  dice la documentación), así que un UTF-8 sin BOM sale como `AtenciÃ³n`; y con SDK 8.0.425 `CodePage=1252` falla a
+  veces con `CS2016` según el estado de `VBCSCompiler` (con 10.0.400 compila, E1-03). **[criterio]** sirve para compilar
+  hoy un árbol homogéneo en cp1252, no como política (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L489-L492`).
+- **Por qué Windows lo tapaba**: la página de códigos por defecto es una entrada que **no está en el repo**; un
+  contenedor vuelve el error reproducible pero no lo arregla (E5-1) (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L176-L181`).
+- **EOL** **[criterio]**: `* text=auto` o `* text=auto eol=lf`; las dos dejan el índice en LF y no producen commits
+  de EOL; la segunda conviene si hay literales multilínea o datos cuyo contenido importa en pruebas
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L683-L691`).
+- **BOM por extensión**: UTF-8 para todo; la decisión real es dónde va BOM
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L692-L718`):
+
+| Archivos | Política | Lo decide |
 |---|---|---|
-| A.1 · A.2 | `.editorconfig` · `.gitattributes` | `EX/A-plantillas/repo/.editorconfig`, `.gitattributes` |
-| A.3 · A.4 | `global.json` · `Directory.Build.props` (+ `.targets`: lock en ejecutables) | `EX/A-plantillas/repo/global.json`, `Directory.Build.props`, `Directory.Build.targets` |
-| A.5 · A.6 | `Directory.Packages.props` · `nuget.config` | `EX/A-plantillas/repo/` |
-| A.7 · A.8 | `package.json` + `.npmrc` · `pyproject.toml` + `.python-version` | `EX/A-plantillas/repo/web/`, `EX/A-plantillas/repo/tools/gen/` |
-| A.9 · A.10 | `devcontainer.json` · Dockerfile multi-runtime (SDK + Node + uv/Python por digest) | `EX/A-plantillas/repo/.devcontainer/devcontainer.json`, `imagen/Dockerfile` |
-| A.11 | Hook + esqueleto de compuerta (**falla a propósito**; la completa es `EX/N7-compuertas-y-gobierno/compuerta/compuerta.sh`) | `EX/A-plantillas/repo/.githooks/pre-commit`, `tools/ci/compuerta.sh` |
-| A.12 · A.13 · A.14 | Workflow de CI (no ejecutado en GitHub) · `dependabot.yml` · `CODEOWNERS` | `EX/A-plantillas/repo/.github/` |
-| A.15 · A.16 | `.git-blame-ignore-revs` · ADR de entorno | `EX/A-plantillas/repo/.git-blame-ignore-revs`, `docs/adr/0000-plantilla-entorno.md` |
-| A.17 · A.18 | Registro del entorno · `.gitignore` | `EX/A-plantillas/repo/tools/ci/registrar-entorno.sh`, `.gitignore` |
+| `*.sh` y scripts con shebang | sin BOM, LF obligatorio | el kernel/shell |
+| `*.json`, `*.py`, `pyproject.toml` | sin BOM | `JSON.parse`, `json.load`, `tomllib` |
+| `*.ps1` | con BOM si hay Windows PowerShell 5.1 y texto no ASCII | PowerShell 5.1 |
+| `*.cmd`, `*.bat` | sin BOM, CRLF | `cmd.exe` (CRLF) |
+| `*.js`, `*.ts`, `*.css`, `*.md`, `*.yml` | sin BOM, LF | convención |
+| `*.cs`, `*.csproj`, `*.props`, `*.targets` | con **o** sin BOM, una sola, **declarada** | el equipo |
+| `*.razor`, `*.cshtml`, `*.sln` | con BOM | plantillas/CLI |
+| `*.slnx` | sin BOM | la CLI |
+| lock files | sin BOM, LF, sin exigir salto final | la herramienta que los escribe |
 
-Verificación conjunta: **EA-1** = `EX/A-plantillas/verificar.sh` (pasos 1–10; el 10 necesita `npx` en el host), salida `EX/A-plantillas/salidas/EA-1-plantillas.txt`.
+- **Familia .NET** **[criterio]**: repo nuevo → variante A (sin BOM); heredado en cp1252 → elegir A o B antes de la
+  migración; heredado ya convertido con BOM (el caso) → variante B (`utf-8-bom`)
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L711-L715`).
+- **Migración de un heredado**: tres commits separados (política, migración mecánica, `.git-blame-ignore-revs`),
+  con un verificador que exige `0 con cambio de contenido` (E2-2) (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L744-L813`).
 
-## Laboratorio (`EX/`)
+### §4.5 Capa 2: toolchain (§6)
 
-Todo corre en contenedores: sólo hace falta Docker (con buildx). No se instala .NET, Node ni Python en el host. Las salidas de referencia están versionadas en `salidas/` de cada carpeta (87 archivos `.txt`). `EX/.gitignore` excluye `bin/`, `obj/`, `node_modules/`, `.venv/`, `__pycache__/`. Hay además seis `.gitignore` más: `A-plantillas/repo/.gitignore` (la plantilla A.18) y los de carpeta: N1, N2 y N7 excluyen `work/`; N6 suma `out/`, `dist/`, `drop/`, `*.nupkg`, `*.snupkg`, `*.tgz`, `*.whl` y `cosign.key`; N8 suma `dist/` (ver H-10).
+- `global.json` selecciona el **SDK**, no el runtime ni la versión de C#. `rollForward`: ausente = `patch` (misma
+  banda); `disable` = única fijación exacta; `latestPatch`/`latestFeature` = rango; `latestMajor` no fija nada.
+  Si nada satisface, falla con `A compatible .NET SDK was not found` (E3-1)
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L991-L1007`).
+- Fijar el SDK fija el compilador **en la CLI**; en Visual Studio depende del MSBuild del IDE, y VS instala una
+  sola copia del SDK que reemplaza al actualizarse (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1004-L1006`).
+- **Elección de `rollForward` [criterio]**, atada a los locks de NuGet: por defecto **con lock** (`disable` +
+  `packages.lock.json` en ejecutables + `RestoreLockedMode` en CI + `NU1603` como error); alternativa **sin lock**
+  (`latestPatch`/`latestFeature` + `NU1603` como error + SDK registrado por la CI). Mezclar lock con `rollForward`
+  permisivo rompe con `NU1004` en CI (E3-6); la elección va en un ADR (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1052-L1059`).
+- Node no tiene archivo propio: `.nvmrc` es convención de nvm; `engines` advierte; `devEngines` falla por
+  defecto; `packageManager` lo hace cumplir pnpm, no npm **[criterio]**
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1008-L1013`).
+- Python: `requires-python` es del **paquete**; `.python-version` elige el intérprete; `required-version` fija uv
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1014-L1017`).
 
-| Carpeta (`EX/…`) | Capítulo | IDs | Archivos | Qué demuestra (resumen) | Cómo se corre |
-|---|---|---|---|---|---|
-| `N0-modelo-de-capas-y-reproducibilidad/` | §3 | E0-1…E0-6, E0-2b, E0-5b | 27 | Mueve una capa a la vez dejando fija el resto: cp1252, SDK 8 vs 10, rangos npm/NuGet/uv, etiqueta movida, determinista ≠ reproducible, manifiesto por capa | `bash correr-todo.sh` (~1,5 min con imágenes en caché); `capaN-*/experimento.sh` |
-| `N1-codificacion-y-finales-de-linea/` | §4 | E1-01…E1-13 (scripts: `E1-N1-…`) | 39 | Roslyn, Razor, Node, Python, git, shebang, Unicode, `file`, plantillas del SDK frente a cp1252/BOM/CRLF; sonda `GetEncoding(0)`; la reproducción del caso de §1.2 queda en `salidas/e1-reproduccion-guia-1.2.txt` | `python generar.py` (crea `work/`) y `sh correr-todo.sh` (~3 min según su README); scripts `e1-*.sh`/`.mjs`/`.py` |
-| `N2-politica-de-texto-y-remediacion/` | §5 | E2-1…E2-8 | 27 | Precedencia `.gitattributes`/`autocrlf`/`.editorconfig`; migración en 3 commits; compuerta de texto; `working-tree-encoding`; BOM por lector; editorconfig-checker; relevamiento de 6 repos `dotnet/*` | `bash correr-todo.sh`; `eN-*/run.sh` (e1–e7; `e8-repos-de-referencia/` no tiene script: relevamiento fechado que «no se re-corre», según `EX/README.md`); `e2-migracion/squash-y-blame.sh` para la fusión por *squash*; herramientas en `tools/` (`check_text_policy.py`, `migrar-a-utf8.sh`, `verificar-commit-mecanico.sh`, imagen `lab-n2-texto:local`) |
-| `N3-fijacion-del-toolchain/` | §6 | E3-1…E3-7 (carpetas `01-…`–`06-…`; E3-7 es inspección del host) | 45 | Siete `global.json` contra dos SDK; SDK→compilador; `engines`/`devEngines`/Corepack; `requires-python` vs `.python-version`; chequeo común; otro SDK rompe `--locked-mode` | `sh correr-todo.sh` o `sh correr.sh` en cada subcarpeta; salidas también pegadas en su README |
-| `N4-congelamiento-de-dependencias/` | §7 | E4-1…E4-5 | 28 | Lock de NuGet, CPM y *transitive pinning*, mapeo de fuentes e impostor, npm/pnpm/Yarn, uv/pip-tools/Poetry/`pylock.toml` | `docker run … bash /src/run.sh` por carpeta (montada `:ro`), ver README |
-| `N5-entornos-en-contenedores/` | §8 | E5-1…E5-8, E5-5b | 28 | Qué fija un contenedor; etiqueta vs digest (OpenSSL movido); clon Windows en Linux; UID en bind mount; devcontainer por digest + lock; imagen dev vs CI; llaves en `.gitattributes`; capa 4 no cambia la DLL | `./eN-*/experimento.sh` (host: git, iconv, file, python3; E5-5 requiere `npx`) |
-| `N6-procedencia-y-trazabilidad/` | §9 | E6-1…E6-6, E6-2b | 34 | Metadatos del SDK; determinismo de DLL/PDB/`.nupkg` (SDK 11 RC); `npm pack`/`npm sbom`; wheels + PEP 770; procedencia BuildKit + cosign; SBOM .NET (CycloneDX, `sbom-tool`) | `bash eN-*/experimento.sh`; piezas sintéticas en `fuente-dotnet/`, `fuente-node/`, `fuente-python/`; commit de autor y fecha fijos (`comun/preparar-repo.sh`) |
-| `N7-compuertas-y-gobierno/` | §10 | E7-1…E7-7, E7-5b (`V7-01`) | 40 | Misma compuerta en hook y CI; pre-commit contra la política; lista del revisor y cambio invisible; descongelar; sin protección de rama (`publicar.sh`, `pre-receive`); esquemas de Dependabot/Renovate; Node y Python. `04-…/ADR-plantilla-entorno.md` es un segundo ADR de ejemplo (además de A.16) | `bash correr-todo.sh`; `0N-*/run.sh` (el 04 usa `correr.sh`); **compuerta de referencia**: `compuerta/compuerta.sh` |
-| `N8-integracion-poliglota/` | §11 | E8-1…E8-6 | 44 | Solución de referencia `solucion/` (.NET `Saludo` + `web/` Node + `tools/gen/` Python + `verificar.sh` + `verificar-texto.py` + `build.sh` + `registrar-entorno.sh` + `ci/github-actions.ejemplo.yml`); 15 lectores; punto único de versiones; frontera A/B; `.esproj`; imagen única vs por componente; SBOM unificado | `bash eN-*/experimento.sh`; imágenes `imagen/Dockerfile` y `Dockerfile.por-componente` |
-| `A-plantillas/` | Anexo A | EA-1 | 28 | Las 18 plantillas juntas en `repo/` (más `.nvmrc` en la raíz y una consola mínima `src/App/` sobre la que corren los pasos .NET) | `bash verificar.sh` |
+### §4.6 Capa 3: dependencias (§7)
 
-Requisitos comunes (`EX/README.md`): Docker con buildx; acceso a `mcr.microsoft.com`, Docker Hub, `ghcr.io`, nuget.org, npm y PyPI. Con credenciales de Docker Hub vencidas: `D=$(mktemp -d); ln -s ~/.docker/cli-plugins "$D/"; export DOCKER_CONFIG=$D` (enlazar los *plugins* evita que buildx caiga de v0.35.0 a 0.13.1, **[observado]** en GUIA §0.4). Desde Windows: WSL 2 o Git Bash con `MSYS_NO_PATHCONV=1`, **[no verificado]**.
+- NuGet: `packages.lock.json` con `RestorePackagesWithLockFile`; el lock que gobierna es el del ejecutable
+  (`Exe` **o** `WinExe`); el conjunto de RID es parte del lock; CPM no es un lock; `nuget.config` con `<clear />` y
+  mapeo de fuentes (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1192-L1209`).
+  Trampa medida (E4-2): pedida 8.0.2 inexistente, NuGet resuelve 9.0.0 con `NU1603`; **con lock el aviso no
+  aparece**. De ahí dos defensas: `NU1603` como error y una compuerta que compara `requested` con `resolved`
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1194`).
+- npm: `npm install` reescribe el lock si no satisface los rangos (E4-4); `npm ci` lo exige
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1210-L1213`).
+- Python: `uv.lock` es universal (incluye marcadores de Windows, E4-5); PEP 751 (`pylock.toml`) es *Final*, uv la
+  exporta (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1214-L1219`).
+- Mensajes de deriva que la compuerta espera: `NU1004`, `NU1403`, `EUSAGE`, «needs to be updated»
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1902-L1906`).
 
-Composición por tipo (342 archivos): 97 `.sh`, 87 `.txt` (salidas), 27 `.json`, 15 `.csproj`, 15 `.cs`, 13 `.md`, 11 `.py`, 9 `.toml`, 8 Dockerfile (incl. `Dockerfile.node`, `.python`, `.por-componente`), y archivos de política (`.editorconfig`, `.gitattributes`, `.nvmrc`, `.python-version`, `.npmrc`, locks). Sin binarios ni imágenes.
+### §4.7 Capa 4: contenedores (§8)
 
-## Marcas de procedencia (imprescindibles para leer la guía)
-
-| Marca | Significado |
+| Capa | ¿La fija un contenedor? |
 |---|---|
-| `[Bnn]` | Afirmación respaldada por la fuente nn del Anexo D (B01–B193 consultadas 2026-10-07; B194–B223, 2026-10-09) |
-| `E<n>-<m>` | Resultado de un experimento del Anexo E, con carpeta y salida versionada |
-| **[criterio]** | Recomendación propia de la guía, discutible, fundada en la evidencia vecina |
-| **[no verificado]** | No se pudo comprobar; sin motivo escrito = «requiere Windows» |
-| **[observado]** | Comportamiento medido que el fabricante no documenta; lleva versión |
-| **[interpretación]** | Inferencia no medida, compatible con la evidencia; listadas en Anexo F |
+| 1 Bytes, EOL, bit de ejecución | No: llegan del host (E5-1, E5-3) |
+| 2 Toolchain | Sí, si viene en la imagen y va por digest (E5-6) |
+| 3 Grafo | No |
+| 4 SO | Sí por digest; por etiqueta, no (E5-2) |
+| 5 Proceso | En parte |
+| 6 Metadatos | No |
 
-## Límites declarados (Anexo F, resumen)
+Fuente: `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1363-L1372`.
+Política de imagen **[criterio]**: digest en toda imagen que el repo nombra para construir lo publicado; en el
+devcontainer «mismo SDK», no «misma imagen»; actualización como PR (un bot); cadencia al menos mensual; etiqueta
+flotante sólo donde se quiere deriva. «Un equipo que fija digests y no tiene el punto 3 está peor que uno que usa
+etiquetas: congeló vulnerabilidades» (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1399-L1416`). Hallazgo de E5-8:
+los bytes de una DLL .NET gestionada los decide la capa 2 exacta, no la imagen; de ahí dos caminos de CI (imagen
+propia por digest o runner alojado con acciones de *setup* por SHA)
+(`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1409`).
 
-- **Nada corrió en Windows, WSL 2 ni Docker Desktop**: todo lo de ESC-01/ESC-03 sale de documentación.
-- **No verificado** (requiere Windows o plataforma alojada): rama Windows de Roslyn (ACP 1252) y ACP UTF-8 (pregunta abierta: [B15] contradice la deducción de [B19]); qué escribe VS al guardar con `.editorconfig`; que VS respete `global.json`; VS sin devcontainer .NET (hallazgo negativo a revalidar); Dependabot/Renovate reales; `actions/attest`, procedencia npm/PyPI; runner Windows; Python 3.15 por defecto UTF-8; cosign sin clave.
-- **Mediciones sin script versionado** (Anexo F): tres del laboratorio N8 (`.npmrc` de miembro de *workspace*, DLL `Debug` ≠ `Release`, BuildKit v0.33.1) y los mensajes de Yarn/pnpm/uv/Poetry de la tabla de §7.3.
-- **Datos volátiles** a revisar antes de aplicar: fin de soporte de .NET 8 y 9 el **2026-11-10** [B61]; Node 24 LTS / 26 Current; Python 3.15.0 (2026-10-09); uv 0.13.0 pasa el Python por defecto a 3.15 [B223]; SLSA v1.2; CycloneDX 1.7; SPDX 3.0.1.
+**Visual Studio y devcontainers**: VS sólo documenta devcontainers para C++/CMake; para .NET no se encontró
+documentación (hallazgo negativo a revalidar); Rider sí documenta abrirlos. Por eso **[criterio]**: «el repo
+declara, las estaciones obedecen, la CI arbitra»; el devcontainer es una comodidad que reproduce la CI, no el lugar
+de la política, y el artefacto publicado sale sólo de la CI
+(`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1428-L1448`).
 
-## Relaciones con otras guías del repo
+**Devcontainer**: con la CLI de referencia (`@devcontainers/cli` 0.89.0) `up`/`build` generan `devcontainer-lock.json`
+y `--frozen-lockfile` falla si no coincide (E5-5); la CLI monta **la raíz del repo git**, no sólo la carpeta abierta
+(E5-5b: en un monorepo expone todo el árbol) (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1417-L1427`).
 
-| Guía | Relación | Ruta |
+### §4.8 Capas 5–6: proceso y procedencia (§9)
+
+- Desde el SDK 8, Source Link viene incluido y el SHA va a `InformationalVersion`; `ContinuousIntegrationBuild=true`
+  normaliza rutas sólo sobre `SourceRoot` de un repo git (E0-5b)
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1631-L1650`).
+- SBOM: los «2026 Minimum Elements» de CISA agregan el contexto de generación; formato **[criterio]**: uno solo por
+  solución, CycloneDX salvo que el consumidor pida SPDX (la versión ISO es la 2.2.1)
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1657-L1675`). Un SBOM puede
+  describir el artefacto, los locks o el entorno, y en una build políglota son tres documentos distintos (E8-6)
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L315`).
+- SLSA v1.2, Build Track L1–L3; ningún nivel exige reproducibilidad; el `builder.id` es «el único determinante» del
+  nivel. Para el caso (privado, equipo chico) alcanza registro del entorno + SBOM **[criterio]**. BuildKit sale con
+  `builder.id` vacío (no alcanza L1); firmarlo con cosign y una clave de la CI es, a lo sumo, «L1 firmado por un
+  inquilino», nunca L2 (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1676-L1701`).
+
+### §4.9 Compuertas y gobierno (§10)
+
+- **Compuerta única**: un mismo script para hook (`--staged`), PR (`--base`) y main (sin argumentos); pasos texto,
+  toolchain y grafo. Dos decisiones **[criterio]**: un archivo presente sin su herramienta es rojo, y la salida es
+  una línea por paso (con commit y alcance) que sirve de registro del entorno. El alcance acota sólo el texto:
+  toolchain y grafo miran el disco. Una herramienta que falta se informa como prerrequisito, no como violación
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1898-L1911`).
+- **El hook se saltea, la CI no** (E7-1; `--no-verify`, y `core.hooksPath` se configura una vez por clon)
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1912-L1917`); sin protección de
+  rama, la CI avisa pero no impide (E7-5): impedir exige rama protegida (en GitHub, gratis sólo en repos públicos;
+  en privados de organización, plan Team), `pre-receive` propio o la compuerta en el acto de publicar
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1957-L1975`).
+- **Descongelar**: todo lo que depende de la versión que se mueve, se mueve en el mismo PR **[criterio]**
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1937-L1956`). Cadencia
+  **[criterio]**: parches de SDK e imagen mensuales con bot; mayores por ADR antes del fin de soporte (.NET 8 y 9:
+  2026-11-10; .NET 10: 2028-11-14) (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1951`).
+- Qué mira el revisor en un diff de entorno: `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1922-L1936`.
+  Las reglas generales de ramas y CI van en el 08 (ver 08).
+
+### §4.10 Solución políglota (§11)
+
+- **Qué se rompe primero** (E8-1): dos políticas «globales» (BOM para todo, CRLF para todo) rompen lectores de los
+  otros ecosistemas: shebang con BOM, `python3\r`, `JSON.parse`, `tomllib`
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2143-L2164`).
+- **Punto único de verdad**: un archivo de versión nativo por ecosistema, donde lo busca su herramienta
+  (`global.json` y `.nvmrc` en la raíz; `.python-version` **dentro** del proyecto uv, porque uv no pasa el límite del
+  proyecto: en la raíz, E8-2 usó 3.12.14 sin aviso); la compuerta lo vuelve «único»; mise/asdf, como lectores y no
+  como fuente (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2171-L2184`).
+- **Frontera de la build**: A «MSBuild llama a todos» (lo que hace F5 en VS; exige Node y Python en la imagen del
+  SDK; `Exec` corre `cmd.exe` en Windows y `sh` en el resto) o B «el orquestador llama a todos» (`build.sh`,
+  `-p:ConstruirPoliglota=false`); **[criterio]** A en la estación, B en la CI; con `.esproj`, apagar
+  `ShouldRunNpmInstall`, porque por defecto corre `npm install` y reescribe el lock
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2189-L2216`).
+- **Imagen única o por componente** (E8-5): misma DLL con las mismas versiones; imagen única para devcontainer y
+  artefacto único; por componente sólo si se publican por separado
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2217-L2242`, `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2417-L2418`).
+
+### §4.11 Hoja de ruta (§12)
+
+| Paso | Qué | Valida con |
 |---|---|---|
-| Despliegue | Fuera de alcance de esta guía: termina en el artefacto y su procedencia; verificar antes de instalar «es tema de la guía de Despliegue» (GUIA §0.1). Declarada en `related` | `Guides/Despliegue/` (`DevOps-Guide/`, `GitHub-Action-Guide/`, `Documentacion-Informe-Despliegue/`) |
-| GitHub Actions | Esta guía usa Actions para la CI (A.12, §9.2.4 `gh attestation verify`, §10.2.7 ramas protegidas); la sintaxis y escenarios viven allá | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md` |
-| GitFlow / modelo de ramas | Declarada en `related`; esta guía exige PR por cambio de entorno, merge commit o *squash* con un PR por commit para la migración (§5.2.6) y protección de rama (§10.2.7) | `Guides/GitFlow/` |
-| Arquitectura .NET | Declarada en `related` | `Guides/Dot-NET-Arquitectura-Guide/Dot-NET-Arquitectura-Guide.md` |
-| Build compartido (`TEM-BUILD`) | Solapa con §6–§7 (`global.json`, `Directory.*.props`, CPM). **Criterio divergente**: ver hallazgo H-06 | `Guides/Arquitectura/Organizacion-Estilo-Patrones-Codigo/20-Organizacion-de-Soluciones/Build-Compartido.md` |
+| 1–4 | Inventariar capa 1, política, migración mecánica, compuerta en CI y hook | E1-09, EA-1, E2-2, E2-3 |
+| 5 | SDK con soporte + `global.json`/`devEngines`/`.python-version` (+ ADR de `rollForward`) | E3-1 |
+| 6 | Congelar el grafo + restauración estricta | E4-1, E4-4, E4-5 |
+| 7 | Dónde corre la CI: imagen propia por digest o runner alojado | E7-4 |
+| 8a / 8b | Registro del entorno + SBOM / procedencia firmada si hay un tercero | A.17 / [no verificado] |
+| 9 | Gobierno: CODEOWNERS, bots, ADR para descongelar | [no verificado] |
+| 10 | Revisión políglota | E8-1…E8-6, EA-1 |
 
-Punto de entrada: `Guides/README.md` (línea 28, fila «Metodologías») enlaza la carpeta `Metodologia-Entorno-Desarrollo/`. Ningún otro `.md` del repo (ni `README.md`, `CHANGELOG.md` o `AGENTS.md` de la raíz, ni `Concepts/`, ni las guías nuevas de `Guides/IA/`) enlaza la guía ni cita `GUIA-ENT-DEV` (verificado con `grep`).
+Los pasos 1–4 responden la primera pregunta del caso, 5–7 la segunda, 8a la tercera
+(`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2477-L2490`; contrato YAML en
+`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2491-L2517`).
 
-Solapes temáticos sin enlace (mencionan `global.json`/`.editorconfig`, no la guía): `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/60-Desarrollo/Developer-Guide.md` («Lo declarado», l. 81) y `Concepts/Framework-Concept/03-Integracion-Y-Versionado.md` (l. 225, `global.json` que dejó de fijar MAUI).
+### §4.12 Anexo A: plantillas y dónde viven verificadas
 
-## Hallazgos del dominio
+| Plantilla | Guía | Copia verificada en el lab |
+|---|---|---|
+| A.1 `.editorconfig` · A.2 `.gitattributes` | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2530-L2604` | `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/.editorconfig` |
+| A.3 `global.json` | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2605-L2620` | `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/global.json` (8.0.425, `disable`) |
+| A.4–A.6 MSBuild y NuGet | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2621-L2714` | `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/Directory.Build.props` (lock en `Exe`/`WinExe`: `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/Directory.Build.targets#L9-L11`) |
+| A.7 Node · A.8 Python | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2715-L2770` | `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/web/package.json` |
+| A.9 devcontainer · A.10 Dockerfile multi-runtime | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2771-L2847` | `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/imagen/Dockerfile` |
+| A.11 hook + compuerta · A.12 CI | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2848-L2936` | `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/.github/workflows/ci.yml` |
+| A.13 dependabot · A.14 CODEOWNERS · A.15 blame-ignore | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2937-L3023` | `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/.github/dependabot.yml` |
+| A.16 ADR de entorno · A.17 registro · A.18 `.gitignore` | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3024-L3113` | `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/tools/ci/registrar-entorno.sh` |
 
-| ID | Tipo | Ruta | Detalle |
+El esqueleto `tools/ci/compuerta.sh` de A falla a propósito: la compuerta real es la de N7
+(`Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/tools/ci/compuerta.sh#L1-L6`).
+
+## §5 Laboratorio `Examples/` y cómo se usa
+
+### §5.1 Reglas comunes
+
+- Todo corre en Docker con buildx, con red a los registros de imágenes y paquetes (`Guides/Metodologia-Entorno-Desarrollo/Examples/README.md#L22-L27`).
+- Con credenciales de Docker Hub vencidas, un `DOCKER_CONFIG` temporal con los *plugins* enlazados (para que
+  `buildx` no cambie de versión **[observado]**) (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L111`).
+- Salidas de referencia en cada `salidas/`: corridas del 2026-10-07; una lista de ellas (E1-04, E1-05, E2, E3-1 a E3-6,
+  E5-8, E7, E8-3, E8-5, E8-6, EA-1, entre otras) se rehízo el 2026-10-09 (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3492`).
+- Ruta mínima: E0-6, E1-01, E2-2, E3-1, E4-2, E5-1, E6-2, E7-1, E8-1; sólo N0 tiene tiempo medido (~1,5 min según la guía;
+  «≈ 1 minuto» según `Guides/Metodologia-Entorno-Desarrollo/Examples/N0-modelo-de-capas-y-reproducibilidad/README.md#L31`)
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L70-L83`). Desde Windows, WSL 2 o Git Bash, sin probar **[no verificado]** (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L113`).
+
+### §5.2 Núcleo por núcleo
+
+| Núcleo | Demuestra (idea fuerza) | Cómo se corre | Imágenes |
 |---|---|---|---|
-| H-01 | Inconsistencia interna | `EX/README.md` (tabla) y `EX/N5-entornos-en-contenedores/README.md` | La tabla de `EX/README.md` lista N5 como «E5-1 … E5-7, E5-5b» y el README de N5 abre con «Siete experimentos», pero ambos documentan E5-8 (ciclo 3) más abajo; el Anexo E de la GUIA sí lo incluye |
-| H-02 | Inconsistencia interna | `EX/A-plantillas/README.md` | La primera sección dice «corre siete pasos (con dos subpasos)» y su tabla llega al 7; la sección «Ampliaciones (ciclo 2)» dice pasos 1 a 10. El texto inicial quedó desactualizado frente a `verificar.sh` |
-| H-03 | Instrucción incompleta | `EX/README.md` fila N3 | Dice «`sh correr.sh` en cada subcarpeta» y omite `EX/N3-fijacion-del-toolchain/correr-todo.sh`, que existe y su README (línea 225) documenta |
-| H-04 | Nomenclatura irregular | `EX/N7-compuertas-y-gobierno/04-descongelamiento-controlado/correr.sh` | En N7 los demás experimentos usan `run.sh`; el 04 usa `correr.sh`. Entre carpetas conviven `run.sh` (N2, N4, N7), `correr.sh` (N3), `experimento.sh` (N0, N5, N6, N8) |
-| H-05 | Numeración dual | `EX/N1-…`, `EX/N2-…`, `EX/N3-…`, `EX/N7-…` | IDs de la guía distintos de los de scripts/carpetas (`E1-N1-01`, carpetas `e1-…` de N2 que no coinciden con E2-n, `01-…` de N3, `V7-01` = E7-5b). Está declarado en Anexo E y `EX/README.md`, pero obliga a usar esas tablas como traductor |
-| H-06 | Divergencia entre guías | `GUIA` §6.4 vs `Guides/Arquitectura/Organizacion-Estilo-Patrones-Codigo/20-Organizacion-de-Soluciones/Build-Compartido.md` (`TEM-BUILD`, 2026-07-20) | `TEM-BUILD` presenta `rollForward: latestFeature` como «compromiso habitual» y afirma que con `global.json` «el build es reproducible»; `GUIA` (posterior) recomienda `disable` por defecto con lock, muestra que un `rollForward` permisivo sólo hace cumplir el piso (§3.3, E0-2) y que mezclado con lock rompe con `NU1004` (E3-6). No se contradicen en el hecho, pero sí en la recomendación por defecto y en el uso de «reproducible» |
-| H-07 | Entrada sólo por carpeta (corregido parcialmente) | `Guides/README.md` l. 28 | En la v1.x de esta ia-db no había ningún enlace; hoy `Guides/README.md` enlaza la carpeta, pero ningún documento enlaza la guía ni su `doc_id` |
-| H-08 | Evidencia sin script | `GUIA` Anexo F | Declarado por la propia guía: tres mediciones de N8 y los mensajes de deriva de Yarn/pnpm/uv/Poetry (§7.3) no tienen script versionado |
-| H-09 | Dato con vencimiento inminente | `GUIA` §10.2.6, §12 paso 5, Anexo F | El fin de soporte de .NET 8 y 9 (2026-11-10) y las versiones «vigentes» están fechados al 2026-10-09; la guía los marca como volátiles |
-| H-10 | Documentación incompleta | `EX/README.md` («Qué no se versiona») | Dice que sólo N1 y N2 suman exclusiones (`work/`), pero también hay `.gitignore` en N6 (`out/`, `dist/`, `drop/`, paquetes, `cosign.key`), N7 (`work/`) y N8 (`dist/`) |
-| H-11 | Cifra contradictoria | `GUIA` §0.2 y §0.4 vs `EX/N0-modelo-de-capas-y-reproducibilidad/README.md` | La guía da para N0 «alrededor de un minuto y medio» / «~1,5 minutos»; el README de N0 dice «≈ 1 minuto con las imágenes ya descargadas» |
-| H-12 | Dato vencido | `GUIA` §10.2.6, §12 paso 5, Anexo F, [B61] | A la fecha de este índice (2026-11-16) ya pasó el fin de soporte de .NET 8 y 9 (2026-11-10) que la guía anunciaba; el laboratorio sigue validado con SDK 8.0.425 y 10.0.400. La guía no tiene revisión posterior a 2026-10-09 |
-| — | Verificado sin hallazgo | `Guides/Metodologia-Entorno-Desarrollo/**` | 0 archivos vacíos; 0 nombres con espacios o caracteres no ASCII; 0 enlaces relativos rotos en los 14 `.md` (guía + 13 de `EX/`); 0 anclas internas rotas en `GUIA` (183 encabezados); 74 IDs de experimento = los 74 anunciados; 223 fuentes = B01–B223 |
+| N0 | Un commit no basta: un experimento por capa, cambia una y mide | `bash correr-todo.sh` | por etiqueta: sdk 8.0/10.0, node 22, python 3.12 + uv |
+| N1 | Cómo leen BOM/cp1252/CRLF Roslyn, Razor, Node, Python, git y shell | `sh correr-todo.sh` (~3 min) | etiquetas móviles (incl. `node:20-alpine`, `python:3-slim`) |
+| N2 | Política, compuerta de texto, migración mecánica y su verificador | `bash correr-todo.sh` (construye `lab-n2-texto:local`) | sdk 8.0 por digest + `EditorConfig==0.17.1` |
+| N3 | Qué SDK elige cada `global.json` (7 casos); Node engines; Python | `sh correr.sh` por subcarpeta o `correr-todo.sh` | por etiqueta, a propósito (mide qué trae cada una) |
+| N4 | Rango vs lock; CPM; source mapping con paquete impostor | `run.sh` dentro del contenedor, ejemplo montado `:ro` | sin digest |
+| N5 | Qué fija un contenedor; etiqueta vs digest; devcontainer; capa 4 vs artefacto | `bash eN-…/experimento.sh` | casi todo por digest; E5-8 usa etiquetas a propósito |
+| N6 | Metadatos, determinismo, npm pack, wheel, SLSA + cosign, SBOM .NET | `bash eN-…/experimento.sh` (sin `correr-todo`) | mezcla; incluye `sdk:11.0-preview` |
+| N7 | Compuerta única, hooks, revisor de cambios de entorno, pre-receive, bots | `bash correr-todo.sh` (construye 4 imágenes `lab-…:local`) | por digest, salvo `python:3.12-slim` de E7-6 |
+| N8 | Repo políglota de referencia; fronteras A y B; imagen única vs por componente; SBOM unificado | construir `lab-n8-poliglota:local` y `:sdk10`, luego cada `experimento.sh` | por digest |
+| A | Las 18 plantillas juntas en sus rutas reales, 10 pasos | `bash verificar.sh` | requiere `lab-n2-texto:local` y `lab-n8-poliglota:local`; los pasos 2, 2c, 3 y 5 usan etiquetas |
 
-## Para preguntas X → leé fuente Y
+Citas: N0 `Guides/Metodologia-Entorno-Desarrollo/Examples/N0-modelo-de-capas-y-reproducibilidad/correr-todo.sh#L8-L20`; N1 `Guides/Metodologia-Entorno-Desarrollo/Examples/N1-codificacion-y-finales-de-linea/README.md#L34`;
+N2 `Guides/Metodologia-Entorno-Desarrollo/Examples/N2-politica-de-texto-y-remediacion/correr-todo.sh#L5-L15`;
+N3 `Guides/Metodologia-Entorno-Desarrollo/Examples/N3-fijacion-del-toolchain/correr-todo.sh#L8-L13`; N7 `Guides/Metodologia-Entorno-Desarrollo/Examples/N7-compuertas-y-gobierno/correr-todo.sh#L9-L25`;
+N8 `Guides/Metodologia-Entorno-Desarrollo/Examples/N8-integracion-poliglota/README.md#L38-L44`;
+A `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/verificar.sh#L5-L6` y
+`Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/README.md#L5-L14`.
 
-| Necesitás saber… | Leé |
+### §5.3 Correspondencia de IDs (no siempre coinciden con los nombres de archivo)
+
+E1-01…E1-13 son `E1-N1-01…` en los scripts de N1; E2-1…E2-8 son las carpetas `e1-…`…`e8-…` de N2 (E2-8 es un
+relevamiento fechado, no se re-corre); E3-1…E3-6 son `01-…`…`06-…`; E3-7 no tiene carpeta, script ni salida (es
+`docker image inspect` en el host; su resultado está sólo en la guía, `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1099`); E7-5b es `V7-01` (`Guides/Metodologia-Entorno-Desarrollo/Examples/README.md#L11-L20`, `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3492`).
+
+Nombres de script: `run.sh` en N2, N4 y N7 (salvo `04-…/correr.sh`), `correr.sh` en N3, `experimento.sh` en N0, N5,
+N6 y N8.
+
+### §5.4 Acoplamientos entre núcleos
+
+N7 depende de N2 por ruta relativa (`Guides/Metodologia-Entorno-Desarrollo/Examples/N7-compuertas-y-gobierno/07-misma-compuerta-otros-ecosistemas/run.sh#L7`);
+A, de las imágenes locales de N2 y N8 (`Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/verificar.sh#L5-L6`); E8-4, de `lab-n8-poliglota:sdk10`
+(`Guides/Metodologia-Entorno-Desarrollo/Examples/N8-integracion-poliglota/README.md#L41-L44`). Ninguna CI corre `Examples/`; el carril semanal
+`.github/workflows/docs-enlaces-semanal.yml#L16-L25` revisa enlaces y frescura de `Guides` (ver 12).
+
+### §5.5 Versiones de herramientas del laboratorio
+
+SDK .NET 8.0.425 y 10.0.400 (11.0.100-rc.1 para paquetes deterministas); Node 22.23.2 y 24.21.0; Python
+3.12.14/3.12.15; uv 0.12.23 en todos los núcleos que lo usan; git 2.39.5 y 2.47.3 (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L13`).
+
+## §6 Relaciones con otros índices
+
+| Tema | Dónde | Relación |
+|---|---|---|
+| Ramas, CI/CD, GitHub Actions, despliegue | ver 08 | La guía excluye el despliegue y remite a `Guides/Despliegue/`; su `related` nombra `../GitFlow` y `../Despliegue` (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L16`, `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L57`). El 08 ya remite acá lo de entorno local y contenedores |
+| Arquitectura .NET y su laboratorio | ver 05 | `related` incluye `../Dot-NET-Arquitectura-Guide/Dot-NET-Arquitectura-Guide.md` |
+| Organización de código .NET (`global.json`, `Directory.Build.props`, CPM) | ver 03 | Aquí sólo como fijación de entorno (A.3–A.5); recomendación divergente en `rollForward` (§7.6) |
+| Punto de entrada | — | Sólo `Guides/README.md#L29` enlaza la carpeta; ningún otro `.md` fuera del dominio enlaza la guía ni cita `GUIA-ENT-DEV` (grep en ed622b1) |
+| Frontmatter, marcas de juicio comunes, glosario entre guías | ver 14 | Aquí sólo las marcas y términos propios (§3.3, §4.1) |
+
+## §7 Hallazgos del dominio
+
+### §7.1 Vigencia
+
+1. **La base del laboratorio quedó fuera de soporte.** La guía fija SDK 8.0.425 como el del caso y avisa que .NET 8
+   sale de soporte el 2026-11-10; un repo nuevo debería partir de 10.0
+   (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2619`). Al 2026-12-10 esa fecha
+   pasó y el último cambio de la carpeta es del 2026-10-11 (`68902e4`): las plantillas de A y la solución N8 siguen
+   en `net8.0` (`Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/src/App/App.csproj#L4`,
+   `Guides/Metodologia-Entorno-Desarrollo/Examples/N8-integracion-poliglota/solucion/src/Saludo/Saludo.csproj#L5`). .NET 10 tiene soporte hasta el 2028-11-14
+   (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1951`). También están en la lista de datos volátiles Node 20 sin soporte (que N1 usa), Python 3.15 y uv 0.13
+   (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3620`).
+2. **Las etiquetas móviles envejecen los experimentos.** La guía misma dice que reproducir hoy los que usan
+   etiquetas puede dar otro parche; los que van por digest, no
+   (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3593`). Van por etiqueta N0, N1,
+   N3 (a propósito) y N4, y parte de N6; N2, N5, N7, N8 y la imagen de A van por digest, pero también hay etiquetas
+   en los pasos 2, 2c, 3 y 5 de A (`Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/verificar.sh#L50-L92`), en E5-8
+   (`Guides/Metodologia-Entorno-Desarrollo/Examples/N5-entornos-en-contenedores/e8-capa4-y-artefacto/experimento.sh#L7-L11`) y en
+   `Guides/Metodologia-Entorno-Desarrollo/Examples/N7-compuertas-y-gobierno/correr-todo.sh#L22`.
+3. **Ninguna medición en Windows.** ESC-01 (Visual Studio) y ESC-03 (WSL) salen de documentación; lo no verificado
+   (ACP 1252, VS al guardar, `global.json` en VS, bots reales, atestaciones alojadas, cosign sin clave):
+   `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3597-L3611`.
+
+### §7.2 Inconsistencias medidas entre README y código
+
+| Dónde | Qué dice | Qué hay |
+|---|---|---|
+| `Guides/Metodologia-Entorno-Desarrollo/Examples/N2-politica-de-texto-y-remediacion/README.md#L22-L23` | «`e1-…` a `e6-…`», «corre los seis experimentos» | `correr-todo.sh` corre siete (e1–e7) y existe `e8-repos-de-referencia` (`Guides/Metodologia-Entorno-Desarrollo/Examples/N2-politica-de-texto-y-remediacion/correr-todo.sh#L7-L15`) |
+| `Guides/Metodologia-Entorno-Desarrollo/Examples/README.md#L16` | N5: «E5-1 … E5-7, E5-5b»; el README de N5 abre con «Siete experimentos» | existe `e8-capa4-y-artefacto` (E5-8), que el mismo README sí nombra en sus ampliaciones (`Guides/Metodologia-Entorno-Desarrollo/Examples/README.md#L42`) |
+| `Guides/Metodologia-Entorno-Desarrollo/Examples/README.md#L14` | N3: «`sh correr.sh` en cada subcarpeta» | también hay `correr-todo.sh`, que corre los seis y suma a `salidas/E3-2.txt` la inspección de *targets* (ampliación de E3-2, no E3-7) (`Guides/Metodologia-Entorno-Desarrollo/Examples/N3-fijacion-del-toolchain/correr-todo.sh#L8-L13`) |
+| `Guides/Metodologia-Entorno-Desarrollo/Examples/README.md#L31` | «N1 y N2 excluyen además sus carpetas `work/`» | también tienen `.gitignore` N6 (artefactos y `cosign.key`), N7 (`work/`) y N8 (`dist/`) (`Guides/Metodologia-Entorno-Desarrollo/Examples/N6-procedencia-y-trazabilidad/.gitignore`) |
+| `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/README.md#L5-L14` | tabla con los pasos 1 a 7 | `verificar.sh` llega a 10 pasos; lo explica la sección de ampliaciones (`Guides/Metodologia-Entorno-Desarrollo/Examples/README.md#L35`) |
+
+### §7.3 Plantillas con marcadores y referencias a archivos ausentes
+
+- `Guides/Metodologia-Entorno-Desarrollo/Examples/N7-compuertas-y-gobierno/compuerta/ci-compuerta.yml#L16` y `Guides/Metodologia-Entorno-Desarrollo/Examples/N8-integracion-poliglota/solucion/ci/github-actions.ejemplo.yml#L17`
+  llevan el digest como marcador (son ejemplos, no workflows activos).
+- El ejemplo de N8 usa `actions/checkout@v5` y `actions/attest@v4` sin SHA (`Guides/Metodologia-Entorno-Desarrollo/Examples/N8-integracion-poliglota/solucion/ci/github-actions.ejemplo.yml#L23-L41`),
+  cosa que él mismo declara no verificada (`Guides/Metodologia-Entorno-Desarrollo/Examples/N8-integracion-poliglota/solucion/ci/github-actions.ejemplo.yml#L1-L4`), y llama a
+  `./ci/construir-componente.sh`, marcado «(no incluido)» (`Guides/Metodologia-Entorno-Desarrollo/Examples/N8-integracion-poliglota/solucion/ci/github-actions.ejemplo.yml#L42`): `solucion/ci/` sólo
+  contiene el `.yml` (comprobado con `ls`). Contrasta con A, que pinea checkout por SHA
+  (v7.0.1) (`Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/.github/workflows/ci.yml#L24`).
+
+### §7.4 Diferencias deliberadas que parecen errores
+
+- **Node de la plantilla A (24.21.0) ≠ Node de la solución N8 (22.23.2)**: EA-1 usa esa diferencia: `devEngines`
+  pasa en 24.21.0 y falla con `EBADDEVENGINES` en la imagen de N8 (22.23.2)
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1097`). Unificarlos rompe el caso
+  que falla de EA-1.
+- **Python 3.12.14 vs 3.12.15**: la imagen `python:3.12-slim` local traía 3.12.14 y `.python-version` pide 3.12.15;
+  la variante por componente falla por eso; la guía lo presenta como la deriva de una copia local de la etiqueta
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2230`).
+- **Copias y casi copias**: `global.json` y `tools/gen/.python-version` de A y N8 son idénticos (md5). Las tres
+  políticas de texto **no** son iguales sin comentarios: N8 agrega reglas de sangría; la de N2 no tiene la regla de
+  `*.ps1` ni la excepción de salto final para los locks, y su `.gitattributes` no declara los locks. La plantilla a
+  copiar es la de A (`Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/.editorconfig`, `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/.gitattributes`).
+
+### §7.5 Salidas que ningún script de conjunto regenera
+
+Existen y ningún script del lab los nombra (grep sobre los `.sh`): N1 `e1-reproduccion-guia-1.2.txt`; N2
+`e2-squash-y-blame-host.txt` (el script `e2-migracion/squash-y-blame.sh` sí lo llama `run.sh`, con salida en
+`e2-migracion.txt`); N5 `E5-5b-cli-flags.txt`; N6 `e2b-nupkg-sdk11-rc1.txt`; N7
+`e7-prerrequisitos-de-la-compuerta.txt` (de `compuerta/probar-prerrequisitos.sh`, que `correr-todo.sh` no corre); N4
+`e4-pnpm-yarn-multiplataforma.txt` y `e2-nuget-cpm-pinning-sdk10.txt`. N4, N5, N6 y N8 no tienen `correr-todo`.
+Se capturaron a mano: regenerarlos exige el comando de su README. La guía reconoce
+además tres mediciones de N8 sin script versionado
+(`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3595`).
+
+### §7.6 Contradicciones y divergencias
+
+- **Anexo E contra sí mismo**: su introducción dice que las carpetas `e1-…` a `e6-…` de N2 «no coinciden con el ID»
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3492`), pero sus filas y el README de N2 las mapean 1 a 1 (e1 = E2-1 … e8 = E2-8)
+  (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3514-L3521`, `Guides/Metodologia-Entorno-Desarrollo/Examples/N2-politica-de-texto-y-remediacion/README.md#L56-L61`).
+- **E3-7 sin rastro en el lab**: el Anexo E remite al README de N3 (`Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3528`), que no lo
+  menciona (grep de «E3-7», «8.0.424», «10.0.302»: nada); el dato vive sólo en la guía (8.0.424 → 8.0.425 y
+  10.0.302 → 10.0.400, cambio de banda; `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1099`).
+- **Con la guía de organización de código (`TEM-BUILD`, 2026-07-20)**: presenta `rollForward: latestFeature` como
+  «compromiso habitual» y dice que con `global.json` «el build es reproducible»
+  (`Guides/Arquitectura/Organizacion-Estilo-Patrones-Codigo/20-Organizacion-de-Soluciones/Build-Compartido.md#L186-L197`); esta guía, posterior, recomienda `disable` con lock
+  por defecto, muestra que un `rollForward` permisivo sólo hace cumplir el piso y reserva «reproducible» para
+  la igualdad bit a bit (§4.1, §4.5). No se contradicen en el hecho, sí en la recomendación por defecto.
+
+### §7.7 Enlaces
+
+Comprobado con un script sobre la copia de ed622b1: los 79 enlaces relativos de los 14 `.md` del dominio resuelven
+a archivos existentes, y las 40 anclas internas distintas de la guía (92 usos) coinciden con sus encabezados
+(slug al estilo GitHub). No se probaron las URL externas del Anexo D.
+
+## §8 Para la pregunta X, leé la fuente Y
+
+| Pregunta | Fuente |
 |---|---|
-| Por qué un `.cs` compila en Windows y falla en Linux con `CS1056` o muestra `?` | `GUIA` §1.2, §4.2.1–4.2.2; `EX/N1-codificacion-y-finales-de-linea/salidas/e1-roslyn-sdk8.txt` |
-| Qué hacer ante un síntoma concreto (`bash\r`, `NU1004`, `A compatible .NET SDK was not found`, hashes distintos) | `GUIA` §3.6 «Por síntoma» |
-| Con BOM o sin BOM, y qué EOL, por tipo de archivo | `GUIA` §5.2.2–5.2.3; plantillas A.1/A.2 en `EX/A-plantillas/repo/` |
-| Cómo migrar un heredado cp1252 sin ensuciar `blame` | `GUIA` §5.2.6, A.15; `EX/N2-politica-de-texto-y-remediacion/e2-migracion/`, `tools/verificar-commit-mecanico.sh` |
-| Qué `rollForward` poner en `global.json` | `GUIA` §6.2.2, §6.4; `EX/N3-fijacion-del-toolchain/01-dotnet-global-json/` |
-| Cómo fijar Node y Python (`devEngines`, `.nvmrc`, `.python-version`, `required-version`) | `GUIA` §6.2.3–6.2.4, A.7, A.8; `EX/N3-fijacion-del-toolchain/03-…`, `04-…` |
-| Cómo congelar paquetes NuGet/npm/uv y en qué modo restaurar en CI | `GUIA` §7, A.5, A.6; `EX/N4-congelamiento-de-dependencias/` |
-| Si un devcontainer «congela el entorno» y cómo armarlo | `GUIA` §3.5, §8.2.1–8.2.3, A.9; `EX/N5-entornos-en-contenedores/e1-…`, `e5-devcontainer-por-digest/` |
-| Etiqueta o digest para las imágenes, y cómo mantenerlas | `GUIA` §8.2.2; `EX/N5-entornos-en-contenedores/e2-etiqueta-vs-digest/` |
-| Cómo convive Visual Studio en Windows con el devcontainer | `GUIA` §8.2.4 |
-| Qué falla al montar en Linux un clon hecho en Windows | `GUIA` §8.2.5; `EX/N5-entornos-en-contenedores/e3-clon-windows-en-linux/`, `e4-uid-en-bind-mount/` |
-| Cómo saber con qué entorno se construyó un artefacto (registro, SBOM, SLSA) | `GUIA` §9, §11.2.8, A.17; `EX/N6-procedencia-y-trazabilidad/` |
-| Cómo armar la compuerta única y el hook versionado | `GUIA` §10.2.2–10.2.3, A.11; `EX/N7-compuertas-y-gobierno/compuerta/compuerta.sh` |
-| Qué hacer si el plan de GitHub no permite proteger ramas | `GUIA` §10.2.7; `EX/N7-compuertas-y-gobierno/05-sin-proteccion-de-rama/` |
-| Qué mira un revisor en un PR que toca el entorno | `GUIA` §10.2.5, Anexo B.4; `EX/N7-compuertas-y-gobierno/03-revisor-cambios-de-entorno/` |
-| Cómo integrar .NET + Node + Python en una sola solución | `GUIA` §11 (modelo §11.2.9); `EX/N8-integracion-poliglota/solucion/` |
-| En qué orden adoptar todo en un equipo | `GUIA` §12 |
-| Una plantilla lista para copiar | `GUIA` Anexo A; `EX/A-plantillas/repo/` |
-| Qué no está probado | `GUIA` Anexo F |
+| ¿Por qué compila en Windows y no en Linux un `.cs` con acentos? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L453-L492` |
+| ¿Qué síntoma corresponde a qué capa? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L360-L411` |
+| ¿Con o sin BOM, por tipo de archivo? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L692-L718` |
+| ¿`text=auto` o `eol=lf`? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L683-L691` |
+| ¿Cómo migro cien archivos cp1252 sin ensuciar el blame? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L744-L813` |
+| ¿`working-tree-encoding` o convertir? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L814-L817` |
+| ¿Qué SDK elige mi `global.json`? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L991-L1007` y `Guides/Metodologia-Entorno-Desarrollo/Examples/N3-fijacion-del-toolchain/README.md` |
+| ¿`rollForward: disable` (con lock) o `latestPatch` (sin lock)? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1052-L1059` |
+| ¿Cómo fijo Node y su gestor de paquetes? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1008-L1013` |
+| ¿nvm, fnm, uv, mise o asdf? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1018-L1030` |
+| ¿Lock en NuGet: dónde, con qué RID, CPM? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1192-L1209` |
+| ¿Qué hace `npm install` con el lock? ¿`uv.lock` vs `pylock.toml`? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1210-L1219` |
+| ¿Sirve un contenedor para congelar todo? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1363-L1398` |
+| ¿Etiqueta o digest? ¿Quién actualiza el digest? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1399-L1416` |
+| ¿Visual Studio trabaja dentro de un devcontainer? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1428-L1448` |
+| Repo clonado en Windows montado en Linux (CRLF, bit de ejecución) | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1449-L1464` |
+| ¿Imagen de desarrollo igual a la de CI? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1465-L1477` |
+| ¿Cómo sé con qué SDK se construyó una DLL? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1631-L1650` |
+| ¿Qué SBOM y con qué alcance? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1657-L1675` |
+| ¿Qué nivel SLSA alcanzo y cómo se verifica? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1676-L1701` |
+| ¿Qué va en el registro del entorno? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3055-L3095` |
+| ¿Cómo hago una compuerta igual en hook y CI? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1898-L1911` y `Guides/Metodologia-Entorno-Desarrollo/Examples/N7-compuertas-y-gobierno/compuerta/compuerta.sh` |
+| ¿Qué mira el revisor en un PR de entorno? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1922-L1936` y Anexo B.4 `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3152-L3164` |
+| ¿Qué pasa sin protección de rama (plan gratuito)? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1957-L1975` |
+| ¿Cómo actualizo una versión congelada? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L1937-L1956` |
+| ¿MSBuild llama a npm y uv, o un script llama a los tres? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2189-L2216` |
+| ¿Una imagen con tres runtimes o una por componente? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2217-L2248` |
+| ¿En qué orden adopto todo? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L2471-L2525` |
+| ¿Qué experimento prueba X y dónde está su salida? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3490-L3564` |
+| ¿Qué no se verificó? | `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md#L3597-L3619` |
+| Plantillas listas para copiar | `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/` (verificadas por `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/verificar.sh`) |
+| Repo políglota de referencia | `Guides/Metodologia-Entorno-Desarrollo/Examples/N8-integracion-poliglota/solucion/` |
 
 ## Fuentes
 
-- `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md` (frontmatter l. 1–18, §0–§12, Anexos A–F, «Control de cambios»).
-- `Guides/Metodologia-Entorno-Desarrollo/Examples/README.md` y los `README.md` de `N0`…`N8` y `A-plantillas`; `.gitignore` del laboratorio.
-- `Guides/README.md`; `Guides/Arquitectura/Organizacion-Estilo-Patrones-Codigo/20-Organizacion-de-Soluciones/Build-Compartido.md` (l. 180–219).
-- Inventario: `git ls-files Guides/Metodologia-Entorno-Desarrollo` (343 archivos, 87 salidas `.txt`, 97 `.sh`, 0 binarios).
+`Guides/Metodologia-Entorno-Desarrollo/**`
 
-Vigencia: 2026-11-16 · fuente `main` 34929f2.
+- Guía: `Guides/Metodologia-Entorno-Desarrollo/Metodologia-Entorno-Desarrollo-Guide.md` (leída por extractos); laboratorio: `Guides/Metodologia-Entorno-Desarrollo/Examples/README.md`
+  y los README y scripts citados arriba, comprobados en la copia de ed622b1 (la ficha de lote 06, sólo como guía).
+- Inventario de la etapa 0 (archivos, líneas, último commit `68902e4`) y comprobación propia de enlaces y anclas (§7.7).
