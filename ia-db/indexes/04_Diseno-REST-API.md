@@ -1,346 +1,502 @@
-# 04 · Diseño de APIs REST
+# 04 · Diseño REST API
 
-> **Propósito**: destilar la guía de estudio «Organización y estilo de REST API en .NET»: cómo
-> diseñar, especificar, evolucionar, asegurar e implementar en ASP.NET Core una API REST, con cada
-> prescripción clasificada por **nivel de autoridad**. Cubre
-> `Guides/Arquitectura/Organizacion-Estilo-Rest-API/` (56 archivos versionados, 21 327 líneas; 55
-> documentos con contenido + un `README.md` raíz vacío).
-> **Fuente primaria**: los `README.md` de cada familia (`FAM-xx`),
-> `00-Marco-de-Referencia/Convenciones.md` (`MARCO-CONVENCIONES`) y
-> `99-Anexos/Referencias.md` (`ANEXO-REFERENCIAS`). Todas las rutas de este índice son relativas a
-> `Lab-Documentos/`. Verificado contra `origin/main` en `34929f2` (2026-11-16).
+> **Propósito**: destilar la guía de estudio «Organización y estilo de REST API en .NET» (12 carpetas, 55 documentos con contenido): qué responde cada familia y cada documento, qué decide la guía y con qué nivel de autoridad, qué dice de ASP.NET Core (.NET 10) y qué archivo abrir para el detalle.
+> **Fuente primaria**: `Guides/Arquitectura/Organizacion-Estilo-Rest-API/**` (y su anexo de fuentes `99-Anexos/Referencias.md`).
+> **Vigencia**: ia-db 3.0 · Lab-Documentos main ed622b1 (2026-12-09) · generado 2026-12-10
+> **Fecha de la fuente**: todos los documentos llevan `last_review: 2026-07-20` y `status: vigente`; las afirmaciones «a la fecha» de la guía son de julio de 2026 (§10.4).
 
-## En una pantalla
+Notación: en las tablas de §3 los documentos se nombran relativos a su carpeta dentro de `Guides/Arquitectura/Organizacion-Estilo-Rest-API/` («90-…/» abrevia la carpeta); las citas van siempre con la ruta completa. Los identificadores (`FAM-`, `TEM-`, `ESC-`, `CTX-`, `ACT-`, `N-`, `G-`, `F-`, `O-`, `P-`) son los de la propia guía.
 
-- **Qué cambió desde la ia-db anterior (2026-10-29)**: nada en la guía. `git diff 5d5c2b4 34929f2`
-  sobre la carpeta es vacío: mismos 56 archivos, mismas 21 327 líneas, 55 `last_review: 2026-07-20`.
-  El único commit que la toca en la historia actual es `82b2fe1` («reorganización de Guides/ por
-  categoría e ingreso del corpus E2E»; la ia-db anterior lo citaba como `9162e07`, hash previo a la
-  reescritura de historia). Las guías nuevas de `Guides/IA/` y `Concepts/` **no la enlazan**.
-- **Lo que envejeció sin cambio de texto**: las fechas de `.NET 8/9` (fin de soporte 2026-11-10)
-  y `.NET 11` (GA noviembre de 2026) ya están vencidas o en curso a la fecha de este índice (H-9).
-- **Vocabulario**: «REST» en su acepción corriente (API HTTP con recursos por URI y JSON); la
-  acepción estricta de Fielding (`O-01`) se reserva para `TEM-REST`. Las guías corporativas
-  verificadas prescriben APIs de **nivel 2** de Richardson (`O-03`), no 3; la hipermedia se cumple
-  en el 4,2 % de 500 APIs públicas medidas (`O-04`).
-- **La convención más importante** (`Convenciones.md` §Los cuatro niveles de autoridad): toda
-  afirmación es *normativa* (`N-xx` + sección exacta), *guía de organización* (se nombra la
-  organización), *convención de facto* (con evidencia `P-xx`) o *criterio propio* («esta guía
-  recomienda»).
-- **Dónde hay norma y dónde no**: semántica HTTP, errores, PATCH, caché → hay RFC. Casing de
-  campos y URIs, versionado, paginación, filtrado → no hay norma, solo guías que se contradicen.
-  La guía **no arbitra por autoridad**: da el criterio (qué problema resolvía cada organización).
-- **Dominio recurrente**: sistema de **reserva de salas** (salas, reservas, usuarios, sedes),
-  compartido con las guías hermanas; los ejemplos son sintéticos y se declaran como tales.
-- **Stack de referencia**: .NET 10 (LTS, `N-23`), ASP.NET Core, consumidores Blazor interactive
-  server, MVC y .NET MAUI con MVVM. .NET 11 aparece solo como contraste.
+## §1 En una pantalla
 
-## Inventario
+- **Qué es**: guía de estudio sobre diseño de APIs HTTP «REST» con implementación en ASP.NET Core; dominio de ejemplo sintético: un **sistema de reserva de salas**, compartido con las guías hermanas (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Convenciones.md#L105-L107`).
+- **Idea rectora**: en APIs REST circula mucha prescripción sin fuente; toda afirmación normativa se clasifica en **cuatro niveles de autoridad** (normativo · guía de organización · convención de facto · criterio propio, marcado «esta guía recomienda») (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Convenciones.md#L84-L97`). La fórmula «esta guía recomienda» aparece 111 veces (grep sin distinguir mayúsculas; 43 en minúscula).
+- **Tesis de fondo**: casi nada de lo que la industria llama REST es REST según Fielding; de 500 APIs públicas, el 4,2 % cumple hipermedia (`O-04`, datos de alrededor de 2018, «la mejor evidencia cuantitativa disponible») (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/README.md#L20`, `Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/Que-es-REST.md#L93`); el destino práctico es el nivel 2 de Richardson (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/README.md#L31`).
+- **Estructura**: marco (escenarios `ESC-1..4`, contextos `CTX-1..4`, actores `ACT-01..07`) + 10 familias temáticas + anexo de referencias con 131 fuentes identificadas.
+- **Plataforma**: .NET 10 LTS como referencia; .NET 11 sólo como contraste (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/README.md#L26-L32`).
+- **No hay código ejecutable**: no hay proyectos ni scripts; el material práctico son 268 bloques `http`, 120 `csharp`, 61 diagramas Mermaid, 54 `yaml` y 24 `json`; casi todo documento cierra con un anexo (plantilla, ficha o checklist) (§8).
+- **Estado del empaquetado**: el `README.md` de la raíz de la guía está **vacío (0 bytes)** y no existe mapa conceptual, aunque 8 documentos lo trazan como `MAPA-CONCEPTUAL` (§10.2).
 
-Todos los documentos tienen `status: vigente`, `origin: ia-assisted`, `last_review: 2026-07-20`.
-El frontmatter **no tiene campo `version`** (no aplica columna de versión). Rutas relativas a
-`Guides/Arquitectura/Organizacion-Estilo-Rest-API/`.
+## §2 Inventario
 
-| Carpeta | Archivo | `doc_id` | Líneas |
+### §2.1 Árbol con cantidades
+
+Medido en el inventario de la etapa 0 (56 archivos de texto, 21 327 líneas, sin binarios).
+
+| Carpeta | ID de familia | Archivos | Líneas | Pregunta que responde |
+|---|---|---:|---:|---|
+| `00-Marco-de-Referencia/` | (marco, sin README) | 4 | 739 | ¿Desde qué situación, contexto y rol se lee? |
+| `10-Fundamentos-REST/` | `FAM-FUN` | 5 | 1 880 | ¿Qué es REST y qué de lo que llamamos REST lo es? |
+| `20-Diseno-de-Recursos/` | `FAM-REC` | 5 | 2 215 | ¿Qué recursos hay, cómo se nombran y relacionan? |
+| `30-Semantica-HTTP/` | `FAM-HTTP` | 6 | 2 539 | Métodos, códigos, cabeceras, caché, idempotencia |
+| `40-Contratos-y-Representaciones/` | `FAM-CON` | 6 | 2 347 | Forma del JSON, colecciones, filtros, PATCH, errores |
+| `50-Evolucion-y-Versionado/` | `FAM-EVO` | 4 | 1 392 | Versionar, romper o no, deprecar y retirar |
+| `60-Especificacion-y-Documentacion/` | `FAM-ESP` | 4 | 1 346 | OpenAPI, design-first, clientes y contrato |
+| `70-Seguridad-y-Robustez/` | `FAM-SEG` | 4 | 1 654 | Auth, protección de superficie, resiliencia |
+| `80-Implementacion-en-NET/` | `FAM-NET` | 7 | 3 672 | Cómo se hace en ASP.NET Core / .NET 10 |
+| `90-Guias-de-la-Industria/` | `FAM-IND` | 5 | 1 668 | Qué prescriben Microsoft, Google, Zalando y otros |
+| `95-Transversales/` | `FAM-TRA` | 4 | 1 327 | Arquitectura, experiencia del consumidor, SDD |
+| `99-Anexos/` | `ANEXO-REFERENCIAS` | 1 | 548 | Fuentes con nivel, estado y fecha de verificación |
+| `README.md` (raíz) | — | 1 | 0 | Vacío |
+| **Total** | | **56** | **21 327** | |
+
+Historia git (comprobada con `git log` y `git diff -M` en `ed622b1`): la guía entró completa en `f94a981` (2026-09-13, 56 archivos, 21 327 líneas) como `Guides/Organizacion-Estilo-Rest-API/`, y `82b2fe1` (2026-09-28, reorganización de `Guides/` por categoría) la movió a `Guides/Arquitectura/` sin cambiar una línea (renombre al 100 %). `git log` sobre la ruta actual sólo muestra `82b2fe1`.
+
+### §2.2 Tipos de documento (frontmatter)
+
+| `doc_type` | Cantidad | `confidence: media` |
+|---|---:|---|
+| `marco-de-referencia` | 4 | — |
+| `familia` (README) | 10 | `FAM-TRA` |
+| `tema` | 40 | `TEM-ACCIONES`, `TEM-ARQ`, `TEM-DX`, `TEM-SDD` |
+| `anexo` | 1 | — |
+
+Todo lo demás declara `confidence: alta` (50 de 55). Ojo al contar: 8 archivos traen bloques de plantilla con `last_review: AAAA-MM-DD` o `doc_type: tema | marco-de-referencia | …` que no son frontmatter real (por ejemplo `Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Convenciones.md#L41-L60`); un grep ingenuo los suma. El esquema del frontmatter y su semántica son transversales: ver 14.
+
+## §3 Mapa de la estructura interna
+
+Cada documento temático sigue la estructura fija Resumen · Definición · Aplicación por escenario (`ESC-1..4` + cambio por `CTX`) · Ejemplos · Preguntas guía · Criterios de calidad · Anexo (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Convenciones.md#L64-L76`); la fija el Profile `Study-Guide-Documentation`, común a las guías hermanas (ver 14). `TEM-STATUS` es la única variante de catálogo admitida (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Convenciones.md#L78-L80`).
+
+### §3.1 Marco (`00-Marco-de-Referencia/`)
+
+| Documento | ID | Qué responde |
+|---|---|---|
+| `Convenciones.md` | `MARCO-CONVENCIONES` | Prefijos de ID, frontmatter, estructura, niveles de autoridad, idioma, «no duplicar» |
+| `Escenarios.md` | `MARCO-ESCENARIOS` | `ESC-1` API nueva · `ESC-2` exposición/migración · `ESC-3` evolución en producción · `ESC-4` evaluación de API ajena (`4a` con código, `4b` sólo desde afuera) |
+| `Contextos.md` | `MARCO-CONTEXTOS` | `CTX-1` pública · `CTX-2` interna entre servicios · `CTX-3` backend de app propia · `CTX-4` integración con externos |
+| `Actores.md` | `MARCO-ACTORES` | Siete actores, su autoridad y la matriz de responsabilidad por decisión |
+
+### §3.2 `FAM-FUN` — Fundamentos REST
+
+| Documento | ID | Qué responde |
+|---|---|---|
+| `Que-es-REST.md` | `TEM-REST` | Las seis restricciones de Fielding (`O-01`) y la distancia con el uso corriente |
+| `Modelo-de-Madurez.md` | `TEM-RMM` | Niveles 0-3 de Richardson (`O-03`); el nivel 2 como destino práctico |
+| `Hipermedia.md` | `TEM-HATEOAS` | Qué promete HATEOAS, la medición de `O-04`, formatos, el `Link` de paginación |
+| `REST-y-Alternativas.md` | `TEM-ALT` | REST frente a GraphQL, gRPC, tRPC, SOAP y mensajería; efecto de HTTP/2 y HTTP/3 |
+
+Tabla de la familia: `Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/README.md#L26-L35`.
+
+### §3.3 `FAM-REC` — Diseño de recursos (orden deliberado: modelar → nombrar → jerarquizar → acciones)
+
+| Documento | ID | Qué responde |
+|---|---|---|
+| `Modelado-de-Recursos.md` | `TEM-RECURSOS` | Qué entidades son recursos y con qué granularidad |
+| `Nomenclatura-de-URIs.md` | `TEM-URI` | Sustantivo, plural, casing, idioma, IDs, barra final, extensiones |
+| `Jerarquias-y-Relaciones.md` | `TEM-JERARQ` | Cuándo un recurso cuelga de otro; profundidad máxima |
+| `Operaciones-No-CRUD.md` | `TEM-ACCIONES` | Dónde va «cancelar una reserva»: cuatro opciones y tabla de decisión |
+
+Tabla: `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/README.md#L26-L34`.
+
+### §3.4 `FAM-HTTP` — Semántica HTTP
+
+| Documento | ID | Qué responde |
+|---|---|---|
+| `Metodos.md` | `TEM-METODOS` | Los ocho métodos de RFC 9110 §9.3 con sus propiedades; `PUT`/`POST`/`PATCH` |
+| `Codigos-de-Estado.md` | `TEM-STATUS` | Catálogo por clase; renombres de RFC 9110; `400/422`, `401/403`, `404/403`, `409/412`, `500/503` |
+| `Cabeceras-y-Negociacion.md` | `TEM-HEADERS` | Negociación, `Vary`, `Location`, `Link`, cabeceras propias, `Retry-After` |
+| `Cache-y-Peticiones-Condicionales.md` | `TEM-CACHE` | RFC 9111, `ETag` fuerte/débil, `304`, por qué se usa poco |
+| `Idempotencia-y-Concurrencia.md` | `TEM-IDEM` | Idempotencia de protocolo vs. de negocio, `Idempotency-Key`, `If-Match` + `412` |
+
+Tabla: `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/README.md#L28-L36`.
+
+### §3.5 `FAM-CON` — Contratos y representaciones
+
+| Documento | ID | Qué responde |
+|---|---|---|
+| `Formato-y-Nomenclatura-de-Campos.md` | `TEM-CAMPOS` | Casing y tipos de los campos JSON; fechas, enums, nulos, envoltorio |
+| `Colecciones-y-Paginacion.md` | `TEM-PAG` | Forma de una lista; offset vs. cursor; total |
+| `Filtrado-Orden-y-Seleccion.md` | `TEM-FILTRO` | Filtros, orden y selección de campos |
+| `Actualizaciones-Parciales.md` | `TEM-PATCH` | `PATCH` vs. `PUT`; JSON Patch vs. Merge Patch; el problema del nulo |
+| `Manejo-de-Errores.md` | `TEM-ERR` | RFC 9457 Problem Details, modelos de la industria, validación múltiple |
+
+Tabla: `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/README.md#L28-L36`.
+
+### §3.6 `FAM-EVO` — Evolución y versionado
+
+| Documento | ID | Qué responde |
+|---|---|---|
+| `Estrategias-de-Versionado.md` | `TEM-VERS` | Cinco emplazamientos de la versión, contradicción `G-04`/`G-05`/`G-06`, qué usan Stripe, GitHub, Shopify, Twilio, Azure |
+| `Compatibilidad-y-Cambios-Rompientes.md` | `TEM-BREAK` | Tabla cambio → ¿rompe?, casos contraintuitivos, principio de robustez |
+| `Deprecacion-y-Retiro.md` | `TEM-DEPR` | Ciclo anuncio → deprecación → sunset → retiro; cabeceras `Deprecation` y `Sunset` |
+
+Tabla: `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/README.md#L28-L34`.
+
+### §3.7 `FAM-ESP` — Especificación y documentación
+
+| Documento | ID | Qué responde |
+|---|---|---|
+| `OpenAPI.md` | `TEM-OPENAPI` | Qué es un documento OpenAPI, versiones 3.0/3.1/3.2/4.0 y cómo lo produce ASP.NET Core |
+| `Design-First-y-Code-First.md` | `TEM-DESIGNFIRST` | Escribir la especificación antes o derivarla; costos de cada camino |
+| `Generacion-de-Clientes-y-Pruebas-de-Contrato.md` | `TEM-CLIENTES` | Qué se genera desde la especificación y cómo se verifica la implementación |
+
+Tabla: `Guides/Arquitectura/Organizacion-Estilo-Rest-API/60-Especificacion-y-Documentacion/README.md#L28-L34`.
+
+### §3.8 `FAM-SEG` — Seguridad y robustez
+
+| Documento | ID | Qué responde |
+|---|---|---|
+| `Autenticacion-y-Autorizacion.md` | `TEM-AUTH` | API key, Basic, Bearer/JWT, OAuth 2.0, mTLS; roles, políticas, autorización por instancia |
+| `Proteccion-de-la-Superficie.md` | `TEM-PROT` | Rate limiting (algoritmos, `503` vs. `429`, campos RateLimit), CORS, filtración de información |
+| `Resiliencia-y-Reintentos.md` | `TEM-RESIL` | Reintentos seguros, backoff con jitter, circuit breaker, `Microsoft.Extensions.Http.Resilience` |
+
+Tabla: `Guides/Arquitectura/Organizacion-Estilo-Rest-API/70-Seguridad-y-Robustez/README.md#L28-L34`. Las tres comparten una checklist de seguridad: la completa está en el anexo de `TEM-AUTH` y las otras dos la amplían (no es duplicado).
+
+### §3.9 `FAM-NET` — Implementación en .NET
+
+| Documento | ID | Qué responde |
+|---|---|---|
+| `Minimal-APIs-y-Controllers.md` | `TEM-MINIMAL` | Los dos modelos, la recomendación oficial, `MapGroup`, `TypedResults`, filtros |
+| `Organizacion-del-Proyecto-API.md` | `TEM-PROYECTO` | Dónde viven los endpoints, `Program.cs`, qué genera `dotnet new webapi` |
+| `Serializacion-y-Modelos.md` | `TEM-SERIAL` | System.Text.Json, `JsonSerializerDefaults.Web`, enums, fechas, DTO vs. entidad |
+| `Validacion.md` | `TEM-VALID` | DataAnnotations, validación nativa de .NET 10, FluentValidation, traducción al contrato |
+| `Consumo-desde-Blazor-y-MAUI.md` | `TEM-CONSUMO` | `IHttpClientFactory`, typed clients, Blazor server/WASM, MVC, MAUI; Kiota y Refit |
+| `Pruebas-de-API.md` | `TEM-PRUEBAS` | `WebApplicationFactory`, niveles de prueba, caminos de error, archivos `.http` |
+
+Tabla: `Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/README.md#L52-L61`.
+
+### §3.10 `FAM-IND`, `FAM-TRA` y anexo
+
+| Documento | ID | Qué responde |
+|---|---|---|
+| `90-…/Microsoft-y-Azure.md` | `TEM-GMS` | Por qué Microsoft hoy son dos guías (Azure y Graph) que se contradicen |
+| `90-…/Google-AIP.md` | `TEM-GGOOGLE` | El sistema de AIPs; `name` como clave primaria |
+| `90-…/Zalando-y-otras.md` | `TEM-GOTRAS` | Zalando, GOV.UK, adidas, Heroku, JSON:API; cuáles siguen vivas |
+| `90-…/Comparativa-y-Criterios.md` | `TEM-GCOMP` | Tabla decisión × guía, contradicciones, cómo elegir o escribir la guía propia |
+| `95-…/Arquitectura-y-REST.md` | `TEM-ARQ` | Microservicios, hexagonal, monolito, capas desde la API; patrón BFF |
+| `95-…/Experiencia-del-Consumidor.md` | `TEM-DX` | DX: portal, guía de inicio, sandbox, changelog; tiempo hasta el primer `200` |
+| `95-…/Spec-Driven-Development.md` | `TEM-SDD` | OpenAPI como fuente de verdad ejecutable y como insumo para un agente |
+| `99-Anexos/Referencias.md` | `ANEXO-REFERENCIAS` | 131 fuentes con nivel, estado y fecha; obsoletos; advertencias; no verificadas |
+
+Tablas: `Guides/Arquitectura/Organizacion-Estilo-Rest-API/90-Guias-de-la-Industria/README.md#L28-L35` y `Guides/Arquitectura/Organizacion-Estilo-Rest-API/95-Transversales/README.md#L26-L32`.
+
+### §3.11 Fronteras declaradas entre documentos
+
+Para saber cuál abrir cuando dos temas se tocan:
+
+| Decisión | Dónde | Cita |
+|---|---|---|
+| Casing de segmentos de URI; filtro en ruta o en query | `TEM-URI` | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/README.md#L59-L62` |
+| Casing de campos JSON y de parámetros de query | `TEM-CAMPOS` | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/README.md#L60-L61` |
+| Sintaxis del filtro / forma de la colección / su paginación | `TEM-FILTRO` / `TEM-RECURSOS` / `TEM-PAG` | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/README.md#L63-L65` |
+| Qué significa `429` / cómo se dimensiona el límite | `TEM-STATUS` / `TEM-PROT` | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/README.md#L66` |
+| Validación como mecánica / como frontera de seguridad | `TEM-VALID` / `TEM-PROT` | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/70-Seguridad-y-Robustez/README.md#L65` |
+| Idempotencia / si un reintento es seguro | `TEM-IDEM` / `TEM-RESIL` (depende del primero) | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/70-Seguridad-y-Robustez/README.md#L67` |
+| Minimal APIs vs. controllers | `TEM-MINIMAL` (contrato) y `TEM-ENDP` de la guía de código (organización): duplicación deliberada y declarada | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/README.md#L96` |
+
+## §4 Marco de lectura propio del dominio
+
+### §4.1 Escenarios × contextos (resumen)
+
+| | `ESC-1` nueva | `ESC-2` migración | `ESC-3` evolución | `ESC-4` evaluación |
+|---|---|---|---|---|
+| Riesgo dominante | Sobrediseñar o postergar lo caro | Filtrar el modelo interno | Romper consumidores en silencio | Dar por cierto lo inferido |
+| Artefacto de salida | OpenAPI revisada | Mapa recurso ↔ sistema | Política de versionado y deprecación | Informe del contrato observado |
+| Conduce | `ACT-01` | `ACT-01` + `ACT-05` | `ACT-06` + `ACT-01` | `ACT-04` o `ACT-03` |
+
+Fuente: `Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Escenarios.md#L114-L122`.
+
+| | `CTX-1` pública | `CTX-2` interna | `CTX-3` app propia | `CTX-4` integración |
+|---|---|---|---|---|
+| Cambio rompiente | Versión nueva + deprecación | Coordinable | Web sí, móvil no | No se decide de este lado |
+| OpenAPI | Es el producto | Genera clientes y pruebas | Genera el cliente tipado | Se consume la del proveedor |
+| Versionado | Explícito y publicado | Ligero o ninguno | Explícito si hay clientes instalados | Impuesto |
+| Rate limiting | Necesario y publicado | Por protección | Poco relevante | Se lo padece |
+
+Fuente: `Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Contextos.md#L107-L117`. Actores y su autoridad (`ACT-07` seguridad y operaciones tiene veto): `Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Actores.md#L24-L34`. Los contextos de esta guía **no coinciden** con los de otras guías de la serie: el mismo `CTX-1` significa cosas distintas en cada una (lo advierte la guía de despliegue; ver 02 y ver 14).
+
+### §4.2 Fuentes: cinco prefijos sobre cuatro niveles
+
+El anexo proyecta los cuatro niveles de autoridad sobre cinco prefijos (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L24-L36`). Cantidades contadas con grep sobre las filas del anexo:
+
+| Prefijo | Qué agrupa | Fuerza | Filas |
+|---|---|---|---:|
+| `N-xx` | RFC, OpenAPI, OASIS, Microsoft Learn | Estándar; se cita con sección | 83 |
+| `G-xx` | Guías de Microsoft (Azure, Graph), Google, Zalando, GOV.UK, adidas, Heroku | Vale para quien la adopta | 8 |
+| `F-xx` | Drafts IETF, specs comunitarias, paquetes no Microsoft | No obliga; requiere evidencia `P` | 24 |
+| `O-xx` | Fielding, Fowler, Neumann et al., Winand, MDN, gRPC | Origen de un concepto, no autoridad | 7 |
+| `P-xx` | Stripe, GitHub, Shopify, Twilio, GraphQL | Prueba de qué se hace, no de qué corresponde | 9 |
+
+`FAM-NET` agrega su propia escala de tres niveles para .NET: (a) prescripción normativa de Microsoft · (b) default de plantilla · (c) convención de comunidad (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/README.md#L36-L48`). Confundir (b) con (a) es «la plantilla lo hace así, entonces es lo correcto».
+
+### §4.3 Dónde hay norma y dónde no
+
+La guía no arbitra por autoridad cuando no hay norma: explica qué problema resolvía cada organización.
+
+| Materia | ¿Norma? | Cita |
+|---|---|---|
+| Semántica HTTP (métodos, códigos, caché, condicionales) | Sí: la familia con más respaldo normativo (RFC 9110/9111, `N-01`/`N-02`) | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/README.md#L20` |
+| `Idempotency-Key` y campos `RateLimit` | Aparentan estándar y no lo tienen (drafts `F-01`, `F-02`) | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/README.md#L76` |
+| Errores y modificación parcial | Sí: RFC 9457 (`N-04`); RFC 5789, 6902 y 7396 (`N-05`..`N-07`) | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/README.md#L24` |
+| Casing de campos JSON | No: Microsoft exige `camelCase` (`G-01`, `G-02`), Zalando `snake_case` («never camelCase», regla 118) | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/README.md#L24` |
+| URIs y recursos | Casi nada: RFC 3986 (`N-08`) fija la sintaxis, no plural ni casing | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/README.md#L22` |
+| Versionado | No: ningún RFC; `N-60` enumera cinco enfoques y no prescribe ninguno; las guías se contradicen | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/README.md#L110-L112` |
+
+## §5 Conceptos y decisiones clave
+
+Columna «Nivel»: N normativo · G guía de organización · F de facto · C criterio propio («esta guía recomienda»).
+
+### §5.1 Fundamentos
+
+| Tema | Posición de la guía | Nivel | Cita |
 |---|---|---|---|
-| (raíz) | `README.md` | — (vacío, 0 bytes) | 0 |
-| `00-Marco-de-Referencia/` | `Actores.md` | `MARCO-ACTORES` | 220 |
-| | `Contextos.md` | `MARCO-CONTEXTOS` | 173 |
-| | `Convenciones.md` | `MARCO-CONVENCIONES` | 161 |
-| | `Escenarios.md` | `MARCO-ESCENARIOS` | 185 |
-| `10-Fundamentos-REST/` | `README.md` | `FAM-FUN` | 85 |
-| | `Que-es-REST.md` | `TEM-REST` | 379 |
-| | `Modelo-de-Madurez.md` | `TEM-RMM` | 389 |
-| | `Hipermedia.md` | `TEM-HATEOAS` | 436 |
-| | `REST-y-Alternativas.md` | `TEM-ALT` | 591 |
-| `20-Diseno-de-Recursos/` | `README.md` | `FAM-REC` | 95 |
-| | `Modelado-de-Recursos.md` | `TEM-RECURSOS` | 450 |
-| | `Nomenclatura-de-URIs.md` | `TEM-URI` | 571 |
-| | `Jerarquias-y-Relaciones.md` | `TEM-JERARQ` | 491 |
-| | `Operaciones-No-CRUD.md` | `TEM-ACCIONES` | 608 |
-| `30-Semantica-HTTP/` | `README.md` | `FAM-HTTP` | 82 |
-| | `Metodos.md` | `TEM-METODOS` | 432 |
-| | `Codigos-de-Estado.md` | `TEM-STATUS` | 637 |
-| | `Cabeceras-y-Negociacion.md` | `TEM-HEADERS` | 458 |
-| | `Cache-y-Peticiones-Condicionales.md` | `TEM-CACHE` | 426 |
-| | `Idempotencia-y-Concurrencia.md` | `TEM-IDEM` | 504 |
-| `40-Contratos-y-Representaciones/` | `README.md` | `FAM-CON` | 87 |
-| | `Formato-y-Nomenclatura-de-Campos.md` | `TEM-CAMPOS` | 451 |
-| | `Colecciones-y-Paginacion.md` | `TEM-PAG` | 417 |
-| | `Filtrado-Orden-y-Seleccion.md` | `TEM-FILTRO` | 400 |
-| | `Actualizaciones-Parciales.md` | `TEM-PATCH` | 428 |
-| | `Manejo-de-Errores.md` | `TEM-ERR` | 564 |
-| `50-Evolucion-y-Versionado/` | `README.md` | `FAM-EVO` | 114 |
-| | `Estrategias-de-Versionado.md` | `TEM-VERS` | 422 |
-| | `Compatibilidad-y-Cambios-Rompientes.md` | `TEM-BREAK` | 420 |
-| | `Deprecacion-y-Retiro.md` | `TEM-DEPR` | 436 |
-| `60-Especificacion-y-Documentacion/` | `README.md` | `FAM-ESP` | 82 |
-| | `OpenAPI.md` | `TEM-OPENAPI` | 517 |
-| | `Design-First-y-Code-First.md` | `TEM-DESIGNFIRST` | 357 |
-| | `Generacion-de-Clientes-y-Pruebas-de-Contrato.md` | `TEM-CLIENTES` | 390 |
-| `70-Seguridad-y-Robustez/` | `README.md` | `FAM-SEG` | 87 |
-| | `Autenticacion-y-Autorizacion.md` | `TEM-AUTH` | 539 |
-| | `Proteccion-de-la-Superficie.md` | `TEM-PROT` | 539 |
-| | `Resiliencia-y-Reintentos.md` | `TEM-RESIL` | 489 |
-| `80-Implementacion-en-NET/` | `README.md` | `FAM-NET` | 120 |
-| | `Minimal-APIs-y-Controllers.md` | `TEM-MINIMAL` | 508 |
-| | `Organizacion-del-Proyecto-API.md` | `TEM-PROYECTO` | 534 |
-| | `Serializacion-y-Modelos.md` | `TEM-SERIAL` | 539 |
-| | `Validacion.md` | `TEM-VALID` | 659 |
-| | `Consumo-desde-Blazor-y-MAUI.md` | `TEM-CONSUMO` | 630 |
-| | `Pruebas-de-API.md` | `TEM-PRUEBAS` | 682 |
-| `90-Guias-de-la-Industria/` | `README.md` | `FAM-IND` | 100 |
-| | `Microsoft-y-Azure.md` | `TEM-GMS` | 301 |
-| | `Google-AIP.md` | `TEM-GGOOGLE` | 360 |
-| | `Zalando-y-otras.md` | `TEM-GOTRAS` | 367 |
-| | `Comparativa-y-Criterios.md` | `TEM-GCOMP` | 540 |
-| `95-Transversales/` | `README.md` | `FAM-TRA` | 94 |
-| | `Arquitectura-y-REST.md` | `TEM-ARQ` | 372 |
-| | `Experiencia-del-Consumidor.md` | `TEM-DX` | 409 |
-| | `Spec-Driven-Development.md` | `TEM-SDD` | 452 |
-| `99-Anexos/` | `Referencias.md` | `ANEXO-REFERENCIAS` | 548 |
+| Uso de «REST» | Acepción corriente; «REST según Fielding» cuando la distinción importa | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/README.md#L83-L85` |
+| Cumplimiento de restricciones | No puntuarlo como nota | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/Que-es-REST.md#L152` |
+| Madurez | Fijar el nivel objetivo para lo nuevo; en evaluación, registrar el nivel por endpoint | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/Modelo-de-Madurez.md#L134-L144` |
+| Hipermedia | `Link` (RFC 8288, `N-10`) en `CTX-1` con clientes genéricos; «emitir enlaces sin exigirlos» | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/Hipermedia.md#L120-L148` |
+| Estilo | Uno por defecto para todo el sistema, excepciones justificadas | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/REST-y-Alternativas.md#L232-L234` |
 
-Peso por familia (líneas): `80-…` 3 672 · `30-…` 2 539 · `40-…` 2 347 · `20-…` 2 215 ·
-`10-…` 1 880 · `90-…` 1 668 · `70-…` 1 654 · `50-…` 1 392 · `60-…` 1 346 · `95-…` 1 327 ·
-`00-…` 739 · `99-…` 548. Hay 61 diagramas Mermaid, 268 bloques ```` ```http ```` y 120
-```` ```csharp ````.
+### §5.2 Recursos y URIs
 
-## Cómo está escrita (lo imprescindible para leerla)
-
-**Frontmatter** (`Convenciones.md` §Frontmatter obligatorio): `doc_id`, `doc_type`
-(`tema | marco-de-referencia | familia | mapa | anexo | indice`), `title`, `status`, `origin`,
-`confidence`, `owner`, `last_review`, `audience`, `traces`.
-
-**Estructura fija de un `TEM-`** (la fija el Profile `Study-Guide-Documentation`): 1 Resumen
-ejecutivo · 2 Definición (qué es / qué **no** es) · 3 Aplicación por escenario (`ESC-1..4` y qué
-cambia por `CTX-1..4`) · 4 Ejemplos concretos (HTTP crudo y C#) · 5 Preguntas guía · 6 Criterios
-de calidad y antipatrones · 7 Anexo (plantilla o checklist). Los 40 documentos temáticos la
-cumplen; `TEM-STATUS` es la única «variante de catálogo» admitida (ejemplos dentro de cada código).
-
-**Identificadores**:
-
-| Prefijo | Qué es |
-|---|---|
-| `ESC-1..4` (`ESC-4a/4b`) | Escenario: API nueva · exposición o migración · evolución en producción · evaluación de API ajena (con acceso / solo desde afuera) |
-| `CTX-1..4` | Contexto, ordenado por distancia al consumidor: pública · interna entre servicios · backend de app propia · integración con sistemas externos |
-| `ACT-01..07` | Actor: arquitecto · productor · consumidor · QA · analista funcional · product owner · seguridad y operaciones (veto) |
-| `FAM-` / `TEM-` | Familia (carpeta) / documento temático |
-| `N-` `G-` `F-` `O-` `P-` | Fuentes del anexo: normativa · guía de organización · convención de facto · obra de referencia · evidencia de plataforma |
-
-**Fuentes** (`Referencias.md` §Los cinco niveles de identificador, 131 filas: `N` 83 · `G` 8 ·
-`F` 24 · `O` 7 · `P` 9; todas las URL verificadas el 2026-07-20):
-
-| Prefijo | Ejemplos | Fuerza de la cita |
-|---|---|---|
-| `N-xx` | RFC 9110 `N-01`, RFC 9111 `N-02`, RFC 6585 `N-03`, RFC 9457 `N-04`, RFC 5789/6902/7396 `N-05..07`, OAS 3.2.0 `N-19`, Microsoft Learn | Es el estándar; designación + sección |
-| `G-xx` | Azure `G-01`, Graph `G-02`, monolítica deprecada `G-03`, Google AIP `G-04`, Zalando `G-05`, GOV.UK `G-06`, adidas `G-07`, Heroku `G-08` | Vale para quien la adopta |
-| `F-xx` | Drafts IETF (`Idempotency-Key` `F-01`, `RateLimit` `F-02`), JSON:API `F-04`, OData 4.02 `F-05`, `Asp.Versioning` `F-09` | No obliga; requiere `P-xx` |
-| `O-xx` | Fielding `O-01`, Richardson/Fowler `O-03`, medición de hipermedia `O-04` | Origen de un concepto, no autoridad |
-| `P-xx` | Stripe `P-01`..`P-04`, GitHub `P-05`, Shopify `P-07`, Twilio `P-08` | Prueba de qué se hace, nunca de qué corresponde |
-
-## Mapa de la guía: familias y lo que responde cada parte
-
-```mermaid
-flowchart LR
-    M["00 Marco<br/>ESC · CTX · ACT · convenciones"] --> FUN
-    FUN["10 FAM-FUN<br/>¿Qué es REST?"] --> REC["20 FAM-REC<br/>¿Qué se expone y cómo se llama?"]
-    REC --> HTTP["30 FAM-HTTP<br/>¿Qué significa cada pieza?"]
-    HTTP --> CON["40 FAM-CON<br/>¿Qué forma tiene el cable?"]
-    CON --> EVO["50 FAM-EVO<br/>¿Cómo cambiar sin romper?"]
-    EVO --> ESP["60 FAM-ESP<br/>¿Cómo se declara el contrato?"]
-    ESP --> SEG["70 FAM-SEG<br/>¿Quién puede y qué pasa si falla?"]
-    SEG --> NET["80 FAM-NET<br/>¿Cómo en ASP.NET Core?"]
-    NET --> IND["90 FAM-IND<br/>¿Quién prescribe qué?"]
-    IND --> TRA["95 FAM-TRA<br/>Arquitectura, DX, SDD"]
-    REF["99 ANEXO-REFERENCIAS"] -.-> FUN & HTTP & CON & IND
-```
-
-| Familia | Pregunta | Documentos y qué resuelve cada uno |
-|---|---|---|
-| `00-Marco-de-Referencia/` | Vocabulario común | `MARCO-ESCENARIOS` (ESC-3 es «el más frecuente y el peor cubierto»; anexo *ficha de ubicación*) · `MARCO-CONTEXTOS` (anexo *determinación del contexto*) · `MARCO-ACTORES` (matriz D/C/I por decisión; anexo *ficha de asignación*) · `MARCO-CONVENCIONES` |
-| `FAM-FUN` | ¿Qué es REST y qué de lo que llamamos REST lo es? | `TEM-REST` seis restricciones de `O-01` · `TEM-RMM` niveles 0–3, la industria estacionada en el 2 · `TEM-HATEOAS` lo que sobrevivió: el enlace de paginación (`N-10`) · `TEM-ALT` GraphQL, gRPC, tRPC, SOAP, mensajería; efecto de HTTP/2-3 |
-| `FAM-REC` | ¿Qué expone la API y cómo se llama? *La decisión más difícil de revertir; casi sin norma* | `TEM-RECURSOS` catálogo desde el vocabulario del dominio, no desde tablas · `TEM-URI` lo único normativo es RFC 3986 (`N-08`) · `TEM-JERARQ` «¿el hijo tiene identidad propia fuera del padre?» · `TEM-ACCIONES` operaciones no CRUD (cuatro opciones) |
-| `FAM-HTTP` | ¿Qué significa cada pieza del protocolo? *La de más respaldo normativo* | `TEM-METODOS` seguro/idempotente/cacheable (`N-01` §9) · `TEM-STATUS` catálogo y pares que más se erran (`400/422`, `401/403`, `404/403`, `409/412`, `500/503`) · `TEM-HEADERS` negociación, `Vary`, `Location`, `Link` · `TEM-CACHE` `N-02`, `ETag`, `304` · `TEM-IDEM` idempotencia de protocolo vs de negocio, `If-Match` + `412` |
-| `FAM-CON` | ¿Qué forma tiene lo que viaja por el cable? | `TEM-CAMPOS` casing, tipos, fechas, dinero, nulos, envoltorio · `TEM-PAG` offset, página, cursor/keyset · `TEM-FILTRO` OData vs JSON:API vs AIP-160 · `TEM-PATCH` tres RFC · `TEM-ERR` RFC 9457 y cuatro modelos incompatibles |
-| `FAM-EVO` | ¿Cómo se cambia sin romper? | `TEM-VERS` cinco emplazamientos (`N-60`) y qué usan Stripe, GitHub, Shopify, Twilio, Azure · `TEM-BREAK` tabla cambio → ¿rompe? → por qué; Postel revisado por RFC 9413 (`N-14`) · `TEM-DEPR` `Deprecation`/`Sunset`, ventanas reales |
-| `FAM-ESP` | ¿Cómo se declara y comunica el contrato? *Especificar ≠ documentar* | `TEM-OPENAPI` OAS 3.2.0, `AddOpenApi`/`MapOpenApi`, transformers · `TEM-DESIGNFIRST` gobierno del contrato, linting con Spectral · `TEM-CLIENTES` Kiota, pruebas de contrato con `WebApplicationFactory`, `.http` |
-| `FAM-SEG` | ¿Quién puede hacer qué y qué pasa cuando falla? | `TEM-AUTH` API key, Basic, Bearer/JWT, OAuth 2.0, mTLS; autorización a nivel de instancia · `TEM-PROT` rate limiting, CORS, validación como frontera, filtración por diferencias de error · `TEM-RESIL` reintentos, backoff + jitter, circuit breaker, `Microsoft.Extensions.Http.Resilience` |
-| `FAM-NET` | ¿Cómo llevar el contrato a ASP.NET Core sin que el framework decida por uno? | `TEM-MINIMAL` qué contrato expresa cada modelo · `TEM-PROYECTO` qué genera `dotnet new webapi` · `TEM-SERIAL` `JsonSerializerDefaults.Web`, DTO vs entidad · `TEM-VALID` validación nativa .NET 10 y qué código por falla · `TEM-CONSUMO` `IHttpClientFactory` por anfitrión · `TEM-PRUEBAS` caminos de error |
-| `FAM-IND` | ¿Quién prescribe qué y cuánto vale? *Corte por guía, no por decisión* | `TEM-GMS` Azure vs Graph · `TEM-GGOOGLE` AIP, `name` como clave primaria · `TEM-GOTRAS` Zalando, GOV.UK, adidas, Heroku, JSON:API · `TEM-GCOMP` cómo elegir y escribir la guía propia |
-| `FAM-TRA` | ¿Cómo se conecta con arquitectura, producto y generación asistida? *Sin fuente normativa posible* | `TEM-ARQ` la API como adaptador primario; BFF · `TEM-DX` el consumidor como usuario · `TEM-SDD` OpenAPI como insumo de un agente |
-| `99-Anexos/` | ¿De dónde sale cada afirmación? | `ANEXO-REFERENCIAS` §1–5 fuentes · §6 obsoletos que se siguen citando · §7 advertencias de estado · §8 no verificadas · §9 cómo citar |
-
-### Fronteras fijadas para no duplicar
-
-Fuente: `20-Diseno-de-Recursos/README.md`, `30-Semantica-HTTP/README.md`,
-`70-Seguridad-y-Robustez/README.md`, `80-Implementacion-en-NET/README.md`.
-
-| Decisión | Dónde se trata |
-|---|---|
-| Casing de segmentos de URI; filtro en ruta vs query | `TEM-URI` |
-| Casing de campos JSON y de parámetros de query | `TEM-CAMPOS` |
-| Sintaxis del filtro | `TEM-FILTRO` |
-| Forma de la colección como recurso / su representación y paginación | `TEM-RECURSOS` / `TEM-PAG` |
-| Qué código de estado / qué va en el cuerpo del error / qué **no** va en él | `TEM-STATUS` / `TEM-ERR` / `TEM-PROT` |
-| Significado de `429` y `Retry-After` / cómo se dimensiona el límite | `TEM-STATUS` / `TEM-PROT` |
-| Idempotencia / si un reintento es seguro | `TEM-IDEM` / `TEM-RESIL` (depende del primero) |
-| Qué es una ruptura / cómo se detecta automáticamente | `TEM-BREAK` / `TEM-CLIENTES` |
-| Configuración de OpenAPI en ASP.NET Core | `TEM-OPENAPI`, no `FAM-NET` |
-| Validación como mecánica / como frontera de seguridad | `TEM-VALID` / `TEM-PROT` |
-| Minimal APIs vs controllers | `TEM-MINIMAL` (contrato) y `TEM-ENDP` de la guía de código (organización): **duplicación deliberada y declarada** |
-
-## Conceptos y decisiones clave destilados
-
-### Estado de la materia por tema
-
-| Tema | ¿Hay norma? | Lo esencial | Fuente |
+| Tema | Posición | Nivel | Cita |
 |---|---|---|---|
-| Métodos, códigos, caché, condicionales | Sí (Internet Standard) | `N-01` RFC 9110, `N-02` RFC 9111. `429`, `428`, `431` los define **RFC 6585** (`N-03`), no 9110 | `30-…/README.md`; `Referencias.md` §7 |
-| Errores | Sí, ignorada | RFC 9457 (`N-04`, obsoleta 7807). Cuatro modelos incompatibles: envoltorio `error` de Microsoft, `google.rpc.Status` (AIP-193), *problem+json* de Zalando (regla 176, que cita 7807), Heroku | `40-…/README.md`; `TEM-ERR` |
-| PATCH | Sí, tres RFC | 5789 (método), 6902 (JSON Patch), 7396 (Merge Patch). Lo que se ve en producción (JSON parcial con `application/json`) no lo describe ninguno | `TEM-PATCH` |
-| Casing de campos y URIs | No | Microsoft `camelCase` vs Zalando `snake_case` («never camelCase») en JSON; Google `camelCase` en colecciones vs Zalando `kebab-case` en paths; Azure admite ambos | `TEM-CAMPOS`, `TEM-URI` |
-| Paginación | No | Todas exigen paginar; nada más converge. `Link` (`N-10`) existe, la mayoría pagina en el cuerpo. Costo del `OFFSET` grande documentado en `O-05` | `TEM-PAG` |
-| Filtrado | No | OData, JSON:API, AIP-160: ninguna plataforma grande verificada adopta ninguna | `TEM-FILTRO` |
-| Versionado | No | Contradicción a tres bandas `G-04`/`G-05`/`G-06`; la opción «más correcta» (media type) tiene adopción nula en las cinco plataformas medidas | `TEM-VERS` §4.3–4.4 |
-| Deprecación | Parcial | `Deprecation` RFC 9745 (`N-12`, Proposed Standard, `@<unix>`); `Sunset` RFC 8594 (`N-13`, **Informational**, HTTP-date). Sin evidencia de implementación conforme a 9745 | `TEM-DEPR`; `Referencias.md` §7–8 |
+| Plural en colecciones | Plural (tres de cuatro guías mayores) | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/Nomenclatura-de-URIs.md#L112` |
+| Casing de segmentos | `kebab-case` | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/Nomenclatura-de-URIs.md#L134` |
+| Identificadores | Opacos y no secuenciales en `CTX-1` (y en `CTX-2`/`CTX-3` si el recurso es de un usuario) | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/Nomenclatura-de-URIs.md#L172` |
+| Profundidad | Dos colecciones como norma, tres como excepción | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/Jerarquias-y-Relaciones.md#L128` |
+| Barra final | Sin barra como canónica, `301` desde la otra | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/Nomenclatura-de-URIs.md#L200` |
+| Extensiones (`.json`, `.pdf`) | No usarlas; negociar con `Accept`, salvo descargas para navegador | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/Nomenclatura-de-URIs.md#L210` |
+| Convención heredada mala | Mantenerla; cambiarla sólo en versión mayor | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/Nomenclatura-de-URIs.md#L284` |
+| Hijo de padre ajeno | `404`, con validación de la cadena completa probada | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/Jerarquias-y-Relaciones.md#L144` |
+| Operaciones no CRUD | Orden: descubrir el recurso que falta → subrecurso de acción → recurso de proceso → `PATCH` de estado; presupuesto de verbos de un dígito | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/Operaciones-No-CRUD.md#L216-L239` |
 
-### Criterios propios de la guía («esta guía recomienda»)
+### §5.3 Semántica HTTP
 
-| Decisión | Recomendación | Fuente |
-|---|---|---|
-| Nivel de madurez | Enunciar el nivel objetivo en el documento de convenciones; registrar el nivel observado por endpoint | `TEM-RMM` |
-| Hipermedia | Emitir enlaces sin exigirlos; decidir el enlace de paginación desde el principio | `TEM-HATEOAS` |
-| Anidamiento | Máximo dos colecciones en la ruta (`/padres/{id}/hijos`); el tercer nivel se justifica | `TEM-JERARQ` |
-| Operaciones no CRUD | Orden: descubrir el recurso que falta → subrecurso de acción (por defecto) → recurso de proceso si tarda → `PATCH` de estado → verbo acotado (`:accion`) como último recurso, con «presupuesto» de un dígito | `TEM-ACCIONES` §Tabla de decisión |
-| Casing de campos | `camelCase` en ASP.NET Core (default de plataforma) | `TEM-CAMPOS` §Criterio de esta guía |
-| Enumerados, nulos, envoltorio | Enums como cadena; ausente ≠ `null` ≠ vacío con semántica documentada; no envolver el recurso individual, sí la colección | `TEM-CAMPOS` |
-| Paginación | Cursor | `TEM-PAG` §Cursor, la forma que esta guía recomienda |
-| Orden | Sintaxis de JSON:API (`orden=-inicio,id`) aunque no se adopte el resto | `TEM-FILTRO` |
-| Errores | RFC 9457 con extensiones + un código estable por error individual; en `CTX-4` prima la coherencia con el ecosistema | `TEM-ERR` §El criterio de esta guía |
-| Versionado | La respuesta declara qué contrato sirvió; en este tema la evidencia de la práctica pesa más que la prescripción | `TEM-VERS`; `50-…/README.md` |
-| Guías corporativas | De las AIP, tomar piezas periféricas, no centrales; de Azure, las decisiones baratas; abrir el documento antes de aceptar una cita | `TEM-GGOOGLE`, `TEM-GMS`, `TEM-GOTRAS` |
-| DX | La guía de inicio la valida `ACT-03`, no `ACT-01`; escribirla antes del primer endpoint | `TEM-DX` |
-| Agentes / SDD | Toda afirmación normativa que produzca un agente debe venir con su fuente | `TEM-SDD` |
-
-### `FAM-NET`: tres niveles que no hay que confundir
-
-| Nivel | Ejemplo (`80-Implementacion-en-NET/README.md`) |
-|---|---|
-| (a) Prescripción normativa de Microsoft | «For new projects, we recommend using Minimal APIs» (`N-24`); `TypedResults` preferido a `Results` (`N-26`) |
-| (b) Default de plantilla | `AddOpenApi()` + `MapOpenApi()` dentro de `IsDevelopment()`, sin UI; `WeatherForecast` (`N-66`) |
-| (c) Convención de comunidad | Carpetas `Endpoints/`, `Services/`, `DTOs/`; Clean Architecture; Vertical Slice; FluentValidation; Scalar sobre Swagger UI |
-
-### Casos testigo (creencia corriente vs hecho verificado)
-
-Fuente: `Referencias.md` §6–7 y `80-Implementacion-en-NET/README.md` §Los hallazgos que gobiernan la familia.
-
-| Creencia | Hecho | Cita |
-|---|---|---|
-| «429 está en RFC 9110» | Lo define RFC 6585 | `N-03` |
-| El rate limiter de ASP.NET Core devuelve 429 | Devuelve **503** por defecto; 429 es opt-in con `RejectionStatusCode`; `Retry-After` se escribe a mano | `N-43`, `N-42` |
-| `Idempotency-Key` es estándar IETF | Draft **expirado**; convención de facto de Stripe | `F-01`, `P-04` |
-| Minimal APIs es para demos | Es lo recomendado para proyectos nuevos | `N-24`, `N-58` |
-| La validación buena es la de MVC | La nativa de .NET 10 llegó a Minimal APIs y Blazor, **no** a MVC | `N-35` |
-| ASP.NET Core implementa RFC 9457 | No; su doc cita 7807, 9457 y 9110; el issue sigue en Backlog | `N-28`, `N-30`, `N-63` |
-| El camelCase lo pone System.Text.Json | Lo pone ASP.NET Core vía `JsonSerializerDefaults.Web` (cuatro implicaciones) | `N-37..39` |
-| .NET 10 cambió Swagger por Scalar | Las plantillas no traen **ninguna** UI | `N-33`, `N-66` |
-| Swashbuckle está muerto | Fuera de las plantillas, pero activo (10.2.3, `net10.0`) | `N-62`, `F-07` |
-| `Asp.Versioning` es de Microsoft | Vive en `github.com/dotnet/`, no es producto de Microsoft | `F-09`, `F-10` |
-| «Microsoft REST API Guidelines» | Monolítica deprecada (remoción 2024-07-01); hoy Azure y Graph, contradictorias | `G-01..03` |
-| OpenAPI 4.0 / OData 4.02 / Hydra W3C | Ninguno es especificación publicada/aprobada | `F-06`, `F-05`, `F-20` |
-| FluentValidation cambió de licencia | Falso; fue Fluent Assertions | `F-11` |
-| `IExceptionHandler` loguea igual en .NET 10 | Suprime diagnósticos de excepciones manejadas; se restablece con `SuppressDiagnosticsCallback` | `N-29` |
-
-### Documentos obsoletos que delatan material viejo (`Referencias.md` §6)
-
-RFC 2616 y RFC 7231 (→ RFC 9110: `422` pasó a *Unprocessable Content*, `413` a *Content Too
-Large*, `414` a *URI Too Long*) · RFC 7807 (→ RFC 9457) · Microsoft REST API Guidelines monolítica
-(→ `G-01`/`G-02`) · paquetes `Microsoft.AspNetCore.Mvc.Versioning` (→ `Asp.Versioning`) y
-`Microsoft.Extensions.Http.Polly` (→ `Microsoft.Extensions.Http.Resilience`) · «PayPal API
-Standards» (repositorio en 404).
-
-## Ejemplos y laboratorios
-
-La guía **no tiene proyectos de ejemplo ni laboratorios ejecutables** en su carpeta: todo vive
-como bloques dentro de los Markdown (268 ```` ```http ````, 120 ```` ```csharp ````, YAML de OpenAPI
-y Spectral). Lo reutilizable como plantilla:
-
-| Anexo / ejemplo | Dónde |
-|---|---|
-| Ficha de ubicación (escenario) · determinación del contexto · ficha de asignación de actores | `00-Marco-de-Referencia/Escenarios.md`, `Contextos.md`, `Actores.md` (§Anexo) |
-| Plantilla de política de versionado | `50-Evolucion-y-Versionado/Estrategias-de-Versionado.md` §7 |
-| Política, aviso y registro de elementos deprecados | `50-Evolucion-y-Versionado/Deprecacion-y-Retiro.md` §7.1–7.3 |
-| Checklist de cambio rompiente | `50-Evolucion-y-Versionado/Compatibilidad-y-Cambios-Rompientes.md` §7 |
-| Ficha de decisión por operación (no CRUD) | `20-Diseno-de-Recursos/Operaciones-No-CRUD.md` §Anexo |
-| Plantilla de decisión de enfoque y checklist de revisión de contrato | `60-Especificacion-y-Documentacion/Design-First-y-Code-First.md` §7.1–7.2 |
-| Tabla exhaustiva cambio → ¿rompe? y árbol de decisión | `50-Evolucion-y-Versionado/Compatibilidad-y-Cambios-Rompientes.md` §4.1, §4.3 |
-| Documento OpenAPI mínimo y plantilla comentada | `60-Especificacion-y-Documentacion/OpenAPI.md` §4.2, §7.1 |
-| `.spectral.yml` sintético (linting en CI) | `60-Especificacion-y-Documentacion/Design-First-y-Code-First.md` §4.4 |
-| Pruebas de contrato con `WebApplicationFactory` y archivo `.http` | `60-Especificacion-y-Documentacion/Generacion-de-Clientes-y-Pruebas-de-Contrato.md` §4.3, §4.6 |
-| Cancelación como subrecurso y «las cuatro formas en C#» | `20-Diseno-de-Recursos/Operaciones-No-CRUD.md` §Ejemplos concretos |
-| Paginación por keyset en ASP.NET Core | `40-Contratos-y-Representaciones/Colecciones-y-Paginacion.md` |
-
-## Relaciones con otras guías del repo
-
-| Guía | Vínculo | Estado del enlace |
-|---|---|---|
-| `Guides/Arquitectura/Organizacion-Estilo-Patrones-Codigo/` | `TEM-ENDP` (`60-Patrones-de-Codigo/Patrones-de-Endpoint.md`) ↔ `TEM-MINIMAL`; `TEM-MODELOS` ↔ `TEM-RECURSOS`; `FAM-SRV` y `TEM-CAPAS` ↔ `TEM-ARQ` | Funcionan (son hermanas dentro de `Arquitectura/`) |
-| `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/` | `DOC-API` (`40-Diseno/API-Specification.md`) y `DOC-INTEGRACION` (`40-Diseno/Integration-Guide.md`) son los artefactos que esta guía llena; `DOC-SDD` ↔ `TEM-SDD`; `DOC-UX` ↔ `TEM-DX`; `ARQ-INDICE` (`90-Modelos-de-Arquitectura/`) ↔ `TEM-ARQ` | **Rotos**: se apuntan como `../../Documentacion-Tecnica/…` |
-| `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md` | §10 «Developer Experience en REST APIs» y §B.6 tratan DX desde el marco UX, sin niveles de autoridad | Sin enlace directo |
-| `Guides/Despliegue/Documentacion-Informe-Despliegue/` | Su `00-Marco-de-Referencia/Contextos.md` contrasta sus `CTX-` con los de esta guía (el mismo `CTX-1` significa cosas distintas en cada guía) | **Roto** (entrante): `../../Organizacion-Estilo-Rest-API/…` |
-
-Los `doc_id` `MARCO-ACTORES`, `MARCO-CONTEXTOS`, `MARCO-CONVENCIONES`, `MARCO-ESCENARIOS` y
-`ANEXO-REFERENCIAS` se repiten a propósito en las guías hermanas (Patrones-Código, Despliegue,
-Documentación técnica): se desambiguan por ruta. Los `TEM-` de esta guía no colisionan con otros.
-
-## Hallazgos del dominio
-
-| # | Tipo | Ruta | Detalle |
+| Tema | Posición | Nivel | Cita |
 |---|---|---|---|
-| H-1 | Archivo vacío | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/README.md` | 0 bytes: la guía no tiene portada ni tabla de contenido; este índice la reconstruye |
-| H-2 | Referencias a documentos inexistentes | varios `traces:` y `Convenciones.md` | `MAPA-CONCEPTUAL` (8 menciones, sin carpeta `01-Mapa-Conceptual/`), `ANEXO-GLOSARIO` (`99-Anexos/Glosario.md`) y `ANEXO-CHECK` / `99-Anexos/Listas-de-Verificacion.md` no existen |
-| H-3 | Enlaces internos rotos (archivos renombrados) | 28 apariciones en 18 archivos (re-medido el 2026-11-16 con un recorrido de los `](…)` relativos; sumando H-2 y H-8 dan 33 enlaces que no resuelven; con los 21 de H-4, 54 en 26 archivos) | Apuntan a nombres viejos: `Proteccion-y-Limites.md` (→ `Proteccion-de-la-Superficie.md`), `Resiliencia.md`, `Deprecacion.md`, `Serializacion-Con-System-Text-Json.md` / `Serializacion.md` (→ `Serializacion-y-Modelos.md`), `Clientes-y-Pruebas-de-Contrato.md`, `Consumo-de-APIs.md`, `Experiencia-del-Desarrollador.md`, `Comparativa.md`, `Especificacion-OpenAPI.md`, `Diseno-Primero.md`, `70-…/Errores-y-Problem-Details.md` (probablemente `40-…/Manejo-de-Errores.md`; sin verificar la intención) |
-| H-4 | Enlaces rotos por la reorganización | 21 apariciones en `Convenciones.md` (1), `95-Transversales/README.md` (3), `Arquitectura-y-REST.md` (4), `Spec-Driven-Development.md` (5), `Experiencia-del-Consumidor.md` (8) | `../../Documentacion-Tecnica/…` resuelve a `Guides/Arquitectura/Documentacion-Tecnica/`; hoy esa guía está en `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/` (haría falta `../../../Documentacion-Tecnica/Creacion-Guias-Tecnicas/…`) |
-| H-5 | Enlaces entrantes/salientes rotos en la hermana | `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Contextos.md` | Apunta a `../../Organizacion-Estilo-Rest-API/…` (falta `Arquitectura/`) y a `../../Documentacion-Tecnica/00-Marco-de-Referencia/Contextos.md` (falta `Creacion-Guias-Tecnicas/`) |
-| H-6 | Inconsistencia de formato | `50-Evolucion-y-Versionado/*.md`, `60-Especificacion-y-Documentacion/*.md` (6 docs) | Numeran las secciones (`## 1. Resumen ejecutivo`), el resto no; los tres de `50-…` cierran además con `## Fuentes citadas`, que los demás no tienen |
-| H-7 | Inconsistencia menor | `Convenciones.md` §Identificadores vs `Referencias.md` §Los cinco niveles | Convenciones enumera `N/F/O/P` para citar fuentes y omite `G-xx`, que el anexo sí define |
-| H-8 | Falso positivo descartado | `Modelado-de-Recursos.md`, `Nomenclatura-de-URIs.md`, `Google-AIP.md` | `[a-z0-9-]{0,61}[a-z0-9]` parece enlace pero es una expresión regular de AIP-122 |
-| H-9 | Vigencia con fecha | `99-Anexos/Referencias.md` §1.9; `80-Implementacion-en-NET/README.md` | El anexo afirma que .NET 8 y 9 terminan soporte el 2026-11-10 y el README de `FAM-NET` que .NET 11 GA es en noviembre de 2026: a 2026-11-16 el fin de soporte ya ocurrió y el GA está en curso; la guía no se revisó desde 2026-07-20 ("a cuatro meses de aquí" quedó desfasado) |
-| H-10 | Fuentes no verificadas | `Referencias.md` §8 | La guía aísla lo no confirmado (p. ej. definición de *breaking change* de GitHub → 404; adopción de `Deprecation` en formato RFC 9745; `Idempotency-Key` fuera de Stripe; plataformas grandes con `application/problem+json`) y prohíbe citarlo |
-| H-11 | Sin punto de entrada en el índice general | `Guides/README.md` | La tabla de categorías enlaza `Arquitectura/` como carpeta; con H-1 la guía no tiene portada propia ni entrada explícita |
-| H-12 | Plantillas con marcadores | 8 archivos (p. ej. `Convenciones.md`, `Estrategias-de-Versionado.md`, `Hipermedia.md`) | Bloques de plantilla con `last_review: AAAA-MM-DD` y `status: vigente \| borrador \| obsoleto`: no son frontmatter real; un recuento ingenuo de `^last_review` los cuenta |
+| Respuesta tras escritura | `200` con recurso en `CTX-1`/`CTX-3`; `204` admisible en `CTX-2` | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/Codigos-de-Estado.md#L171` |
+| `404` vs. `403` ante falta de permiso | Política por superficie, documentada: `404` uniforme si los IDs son adivinables y el recurso sensible (`CTX-1`); `403` uniforme si los IDs no son enumerables | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/Codigos-de-Estado.md#L297` |
+| `DELETE` de lo inexistente | `404` en `CTX-1`; `204` si el consumidor reintenta automáticamente | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/Metodos.md#L100` |
+| Cabeceras propias | Sin prefijo `X-`; prefijo de organización si hay riesgo de colisión | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/Cabeceras-y-Negociacion.md#L203` |
+| `429` | No está en RFC 9110: lo define RFC 6585 (`N-03`) | N | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L415` |
+| `Idempotency-Key` | Convención de facto: el draft IETF (`F-01`) expiró sin llegar a RFC | F | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L419` |
 
-## Para preguntas X → leé fuente Y
+### §5.4 Contratos y representaciones
 
-| Necesitás saber… | Leé |
+| Tema | Posición | Nivel | Cita |
+|---|---|---|---|
+| Casing de campos JSON | `camelCase` en APIs ASP.NET Core; decidir por API, no por campo | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Formato-y-Nomenclatura-de-Campos.md#L87-L198` |
+| Enums en el contrato | Cadenas, no números | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Formato-y-Nomenclatura-de-Campos.md#L150` |
+| Envoltorio | Recurso individual sin envoltorio; colección como objeto | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Formato-y-Nomenclatura-de-Campos.md#L186` |
+| Colección | Objeto con miembro de elementos y de navegación; nada de array desnudo | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Colecciones-y-Paginacion.md#L60` |
+| Navegación | Cuerpo para consumo programático; `Link` cuando el cliente lo interpreta | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Colecciones-y-Paginacion.md#L140` |
+| Total | No por defecto; `has_more` o equivalente | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Colecciones-y-Paginacion.md#L152` |
+| Paginación | Cursor («la forma que esta guía recomienda») | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Colecciones-y-Paginacion.md#L199` |
+| Ausente vs. `null` | Ausente = «no aplica o no se solicitó»; `null` = «aplica y no tiene valor»; fijar la semántica y documentarla | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Formato-y-Nomenclatura-de-Campos.md#L156` |
+| Filtros y orden | Parámetros con nombre propio primero; sintaxis de orden de JSON:API (`orden=-inicio,id`); campos filtrables como conjunto cerrado (lo no admitido, `400` con la lista de admitidos); cambiar el filtro invalida el cursor (`400`); el ID se devuelve siempre | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Filtrado-Orden-y-Seleccion.md#L100-L122` |
+| Modificación | `PATCH` como verbo de modificación; `PUT` sólo cuando el reemplazo es lo que se quiere | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Actualizaciones-Parciales.md#L57` |
+| Errores | RFC 9457 (`N-04`) con extensiones; código estable por error; `pointer` para cuerpos | N + C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Manejo-de-Errores.md#L128-L146` |
+| Identificador de correlación | En todo `5xx` y en los `4xx` no evidentes | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Manejo-de-Errores.md#L190` |
+
+### §5.5 Evolución y versionado
+
+| Tema | Posición | Nivel | Cita |
+|---|---|---|---|
+| Cuánto versionar en `ESC-1` | Decidir y documentar la estrategia; implementar el mínimo (v1 visible) | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/Estrategias-de-Versionado.md#L54` |
+| Alcance | Versionado global; superficie separable = otra API | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/Estrategias-de-Versionado.md#L227` |
+| Orden por defecto | Explícito y documentado siempre | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/Compatibilidad-y-Cambios-Rompientes.md#L229` |
+| Campo desconocido (Postel revisado por RFC 9413, `N-14`, Informational) | Servidor: rechazo estricto (`400`) en `CTX-2`, tolerancia declarada en `CTX-1`. Cliente: «tolerar y registrar» | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/Compatibilidad-y-Cambios-Rompientes.md#L264-L266` |
+| `Deprecation` + `Sunset` | Emitir ambas aunque ningún consumidor las lea | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/Deprecacion-y-Retiro.md#L147` |
+| Ventanas | Más conservador con un campo deprecado que con una versión | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/Deprecacion-y-Retiro.md#L207` |
+
+Los cinco emplazamientos de la versión (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/Estrategias-de-Versionado.md#L158-L166`):
+
+| Opción | Ejemplo | Quién la prescribe | Quién la usa |
+|---|---|---|---|
+| Segmento de ruta | `/v1/salas` | Google AIP-185 (MUST), GOV.UK, Graph | Shopify (con fecha), Twilio (congelada) |
+| Query string | `?api-version=2026-04-01` | Azure (MUST) | Azure |
+| Cabecera propia | `X-GitHub-Api-Version` | Ninguna guía verificada | Stripe, GitHub |
+| Media type | `Accept: application/vnd.x.v2+json` | Zalando (MUST, regla 114), Heroku | Ninguna de las cinco plataformas |
+| Fecha | `2026-06-24.dahlia` | Azure (en query) | Stripe, GitHub, Shopify |
+
+### §5.6 Especificación, seguridad y DX
+
+| Tema | Posición | Nivel | Cita |
+|---|---|---|---|
+| Versión de OpenAPI | 3.1 como objetivo actual; 3.2 cuando .NET 11 llegue a GA; 4.0 «Moonwalk» sin base para planificar | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/60-Especificacion-y-Documentacion/OpenAPI.md#L235` |
+| Operación especificada | Sólo si declara al menos una respuesta de error | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/60-Especificacion-y-Documentacion/OpenAPI.md#L417` |
+| Design/code-first en `CTX-2` | Code-first con el documento emitido en el build, versionado y con diff revisado | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/60-Especificacion-y-Documentacion/Design-First-y-Code-First.md#L118` |
+| Cliente generado | Generarlo una vez antes de implementar, sólo para mirarlo | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/60-Especificacion-y-Documentacion/Generacion-de-Clientes-y-Pruebas-de-Contrato.md#L56` |
+| API key | Sólo servicio a servicio con permisos gruesos y rotación prevista | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/70-Seguridad-y-Robustez/Autenticacion-y-Autorizacion.md#L60` |
+| Autorización | Exigir por defecto y eximir explícitamente | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/70-Seguridad-y-Robustez/Autenticacion-y-Autorizacion.md#L356` |
+| Límites en `CTX-1` | Comunicarlos, elegir cabeceras sabiendo su estatus, documentar | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/70-Seguridad-y-Robustez/Proteccion-de-la-Superficie.md#L104` |
+| Indicador de DX | Tiempo hasta ver un `200`; guía de inicio escrita antes del primer endpoint y validada por `ACT-03` | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/95-Transversales/Experiencia-del-Consumidor.md#L106-L157` |
+| Agentes | Toda afirmación normativa con su nivel; diff automático de especificación en CI con decisión humana ante lo rompiente | C | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/95-Transversales/Spec-Driven-Development.md#L154-L190` |
+
+## §6 Guías de la industria: dónde chocan
+
+Tabla completa (decisión × siete guías) en `Guides/Arquitectura/Organizacion-Estilo-Rest-API/90-Guias-de-la-Industria/Comparativa-y-Criterios.md#L50-L68`; verificada al 2026-07-20.
+
+| Decisión | Azure `G-01` | Graph `G-02` | Google `G-04` | Zalando `G-05` |
+|---|---|---|---|---|
+| Casing JSON | `camelCase` | `lowerCamelCase` (MUST) | `lower_snake_case` en protobuf; JSON no especificado | `snake_case` (MUST 118) |
+| Versión | Query `api-version` con fecha | `v1.0` y `beta` en el path | `v1` en el path (MUST) | MUST NOT en URL; media type |
+| Paginación | `value` + `nextLink` | `nextLink` (MUST) | `page_size`/`page_token`, tokens opacos | Cursor (SHOULD) |
+| Error | `{"error":{…}}` + `x-ms-error-code` | `{"error":{code,message,target}}` | `google.rpc.Status` + `ErrorInfo` | problem+json (MUST 176) |
+| Actualización | — | MUST NOT `PUT` | SHOULD `PATCH` | — |
+
+- La guía original de Microsoft está **deprecada** (remoción declarada 2024-07-01) y la reemplazan Azure y Graph, que se contradicen entre sí (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L403`).
+- Contradicción tácita de fondo: todas las guías corporativas apuntan al nivel 2, no al 3 (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/README.md#L67`).
+- Criterio para tomar partes de una guía: sólo si se puede explicar qué hace sin mencionar lo descartado (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/90-Guias-de-la-Industria/Comparativa-y-Criterios.md#L357`).
+- Para `ESC-1`: determinar el contexto, elegir guía, decidir explícitamente los cinco puntos en conflicto (casing, versión, paginación, error, identificador), escribir la guía propia y montar el linter antes del primer endpoint (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/90-Guias-de-la-Industria/Comparativa-y-Criterios.md#L132`).
+
+## §7 Implementación en ASP.NET Core (.NET 10)
+
+Los siete hechos que, según la guía, «gobiernan la familia» (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/README.md#L100-L110`):
+
+| # | Hecho verificado | Contra qué creencia | Dónde se desarrolla |
+|---|---|---|---|
+| 1 | Microsoft recomienda **Minimal APIs** para proyectos nuevos (`N-24`) | «Minimal para demos, controllers para producción» | `TEM-MINIMAL` |
+| 2 | La validación nativa de .NET 10 llegó a Minimal APIs y Blazor, **no a MVC** (`N-35`) | Controllers = más maduros | `TEM-VALID` |
+| 3 | ASP.NET Core **no implementa RFC 9457**; su documentación mezcla RFC 7807, 9457 y 9110 (`N-63` abierto) | «ProblemDetails = RFC 9457» | `TEM-ERR` |
+| 4 | Las plantillas de .NET 10 **no traen UI de OpenAPI**: sólo `AddOpenApi()` + `MapOpenApi()` en desarrollo | «Viene con Swagger UI» | `TEM-OPENAPI`, `TEM-PROYECTO` |
+| 5 | `camelCase` es default de ASP.NET Core, no de System.Text.Json; `JsonSerializerDefaults.Web` implica cuatro cosas | «STJ es camelCase» | `TEM-SERIAL` |
+| 6 | El rate limiter nativo rechaza con **`503`**, no `429` (`N-43`) | «Devuelve 429» | `TEM-PROT` |
+| 7 | `Asp.Versioning` no es producto de Microsoft aunque vive en `github.com/dotnet/` | «Es oficial» | `TEM-VERS` |
+
+Evidencia del 1: los títulos literales de la documentación oficial (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/Minimal-APIs-y-Controllers.md#L56`). Evidencia del 6: cita literal de `N-43` (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/70-Seguridad-y-Robustez/Proteccion-de-la-Superficie.md#L75-L79`).
+
+Otras decisiones .NET (criterio propio en las cuatro primeras filas; las dos últimas son hechos verificados):
+
+| Tema | Posición | Cita |
+|---|---|---|
+| Enums | Como string en toda API que cruce un límite de despliegue | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/Serializacion-y-Modelos.md#L113` |
+| Fechas | `DateTimeOffset` sobre `DateTime` en el contrato | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/Serializacion-y-Modelos.md#L156` |
+| Mapeo DTO | A mano o proyección; mapeador automático sólo si la cantidad de tipos lo justifica | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/Serializacion-y-Modelos.md#L202` |
+| Consumo | Typed clients por defecto | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/Consumo-desde-Blazor-y-MAUI.md#L58` |
+| Pruebas | `WebApplicationFactory<TEntryPoint>` (`Microsoft.AspNetCore.Mvc.Testing`) como herramienta de primera parte | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/Pruebas-de-API.md#L20` |
+| Paquetes deprecados | `Microsoft.AspNetCore.Mvc.Versioning` (`F-10`) deprecado en NuGet desde agosto de 2022 (sigue como `Asp.Versioning`, `F-09`); `Microsoft.Extensions.Http.Polly` deprecado según `N-52` (→ `Microsoft.Extensions.Http.Resilience`), aunque sigue recibiendo servicing | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L405` |
+
+Más creencias que el anexo desmiente (§7 «Advertencias de estado» del anexo, una por párrafo):
+
+| Creencia corriente | Lo que verificó la guía | Cita |
+|---|---|---|
+| Swashbuckle está muerto | Lo sacaron de la plantilla (`N-62`), pero está activo y soporta `net10.0` (`F-07`) | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L439` |
+| Con `Asp.Versioning`, `NewApiVersionSet()` | En Minimal APIs es `NewVersionedApi()` | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L453` |
+| NSwag está abandonado | Activo (`F-24`) | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L455` |
+| FluentValidation cambió de licencia | Falso: sigue Apache-2.0; la que cambió fue Fluent Assertions. Su riesgo es de *bus factor* | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L463` |
+| `IExceptionHandler` loguea igual en .NET 10 | Suprime los diagnósticos de las excepciones manejadas; se restablece con `ExceptionHandlerOptions.SuppressDiagnosticsCallback` (`N-29`) | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L465` |
+| Las cabeceras `X-RateLimit-*` son el estándar | `F-02` es un Internet-Draft con dos campos, `RateLimit-Policy` y `RateLimit` | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L417` |
+| `Sunset` y `Deprecation` pesan igual | `Sunset` (RFC 8594, `N-13`) es Informational; `Deprecation` (RFC 9745, `N-12`) es Proposed Standard, con otro formato | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L421` |
+| OData 4.02, Hydra «del W3C», OpenAPI 4.0 | Ninguno es especificación aprobada o publicada (`F-05`, `F-20`, `F-06`) | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L425-L435` |
+| GraphQL exige `200` con `errors` | Ninguna especificación de GraphQL lo prescribe | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L427` |
+
+
+## §8 Ejemplos, fichas y cómo se usan
+
+No hay laboratorio ni proyecto compilable: los ejemplos son HTTP crudo y C# dentro de los documentos, siempre sobre el dominio de reservas, con las cabeceras que el ejemplo demuestra y nada más (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Convenciones.md#L109-L127`).
+
+Casi todo documento cierra con un anexo práctico (45 secciones de anexo, contadas con grep). Los más útiles para producir un artefacto:
+
+| Para producir… | Anexo |
 |---|---|
-| Qué autoridad tiene una afirmación y cómo citarla | `00-Marco-de-Referencia/Convenciones.md` §Los cuatro niveles; `99-Anexos/Referencias.md` §9 |
-| En qué escenario/contexto estás y quién decide qué | `00-Marco-de-Referencia/Escenarios.md`, `Contextos.md` (anexos) y `Actores.md` §Matriz de responsabilidad |
-| Si algo «es REST» o qué nivel de Richardson tiene | `10-Fundamentos-REST/Que-es-REST.md`, `Modelo-de-Madurez.md` |
-| REST vs GraphQL/gRPC/SOAP/mensajería | `10-Fundamentos-REST/REST-y-Alternativas.md` |
-| Cómo modelar y nombrar recursos | `20-Diseno-de-Recursos/Modelado-de-Recursos.md`, `Nomenclatura-de-URIs.md`, `Jerarquias-y-Relaciones.md` |
-| Dónde va «cancelar una reserva» | `20-Diseno-de-Recursos/Operaciones-No-CRUD.md` §Tabla de decisión |
-| Qué método o código de estado corresponde | `30-Semantica-HTTP/Metodos.md`, `Codigos-de-Estado.md` |
-| ETag, `304`, `If-Match`/`412`, `Idempotency-Key` | `30-Semantica-HTTP/Cache-y-Peticiones-Condicionales.md`, `Idempotencia-y-Concurrencia.md` |
-| Casing, fechas, dinero, nulos, envoltorio | `40-Contratos-y-Representaciones/Formato-y-Nomenclatura-de-Campos.md` |
-| Paginación, filtrado, orden, selección | `40-Contratos-y-Representaciones/Colecciones-y-Paginacion.md`, `Filtrado-Orden-y-Seleccion.md` |
-| Formato de errores / PATCH | `40-Contratos-y-Representaciones/Manejo-de-Errores.md`, `Actualizaciones-Parciales.md` |
-| Si un cambio rompe, cómo versionar y deprecar | `50-Evolucion-y-Versionado/Compatibilidad-y-Cambios-Rompientes.md` §4.1, `Estrategias-de-Versionado.md`, `Deprecacion-y-Retiro.md` |
-| OpenAPI en ASP.NET Core, design-first, clientes y pruebas de contrato | `60-Especificacion-y-Documentacion/*` |
-| JWT, autorización por instancia, rate limiting, CORS, reintentos | `70-Seguridad-y-Robustez/*` |
-| Minimal APIs, estructura del proyecto, System.Text.Json, validación, consumo, pruebas | `80-Implementacion-en-NET/*` (empezá por su `README.md`) |
-| Qué dicen Microsoft, Google, Zalando y cómo elegir guía | `90-Guias-de-la-Industria/*`, `Comparativa-y-Criterios.md` |
-| La API en hexagonal/microservicios/BFF, DX, SDD con agentes | `95-Transversales/*` |
-| Si una cita está obsoleta o es un mito | `99-Anexos/Referencias.md` §6–8 |
+| La guía de convenciones de una organización | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/90-Guias-de-la-Industria/Comparativa-y-Criterios.md#L435-L502` |
+| Una política de versionado | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/Estrategias-de-Versionado.md#L369-L416` |
+| El plan de deprecación | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/Deprecacion-y-Retiro.md#L296` |
+| La revisión de un cambio rompiente | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/Compatibilidad-y-Cambios-Rompientes.md#L366` |
+| El catálogo de tipos de problema (errores) | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Manejo-de-Errores.md#L513` |
+| La checklist de seguridad que firma `ACT-07` | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/70-Seguridad-y-Robustez/Autenticacion-y-Autorizacion.md#L480` |
+| La política de códigos de estado | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/Codigos-de-Estado.md#L586` |
+| Una especificación lista para un agente | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/95-Transversales/Spec-Driven-Development.md#L387` |
+| La decisión de una operación no CRUD | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/Operaciones-No-CRUD.md#L553` |
+| La ubicación de una API ajena en la escala de madurez | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/Modelo-de-Madurez.md#L359` |
+| La ficha de ubicación (escenario) | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Escenarios.md#L168` |
+| La evaluación de una prescripción ajena | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/90-Guias-de-la-Industria/Comparativa-y-Criterios.md#L504` |
 
-Ruta secuencial recomendada: el orden de carpetas (`00` → `99`). Dentro de cada familia, el
-`README.md` fija el orden de lectura (p. ej. en `FAM-REC`: modelar → nombrar → jerarquizar →
-acciones, con retorno al modelo).
+Uso típico: ubicar escenario y contexto con las fichas del marco, recorrer la familia en el orden de su README y completar el anexo del documento. Para `ESC-4` (auditoría), el criterio de evaluación de `TEM-GCOMP` y la ficha de madurez por endpoint.
+
+## §9 Relaciones con otros índices
+
+| Índice | Relación |
+|---|---|
+| ver 03 | Guía hermana «Organización y estilo de patrones de código»: microservicios, criterios de partición, modelos de capas y `TEM-ENDP` (Minimal vs. controllers desde el código). Esta guía vuelve sobre Minimal APIs como excepción deliberada, desde el contrato HTTP (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Convenciones.md#L159-L161`) |
+| ver 01 | Guía de documentación técnica (`Creacion-Guias-Tecnicas`): modelos de arquitectura (`ARQ-INDICE`), `DOC-UX`, `DOC-SDD`, `API-Specification`, `Integration-Guide`, `Change-Log`; `FAM-TRA` aporta la lectura desde la superficie HTTP (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/95-Transversales/README.md#L72-L84`) |
+| ver 10 | SDD y agentes en general; `TEM-SDD` es el caso particular de contrato OpenAPI |
+| ver 05 | Arquitectura .NET y su laboratorio (contexto de plataforma; esta guía no remite a él por enlace) |
+| ver 07 | Pruebas E2E; aquí sólo pruebas de API con `WebApplicationFactory` y pruebas de contrato |
+| ver 11 | UX y seguridad en general; aquí sólo la DX del consumidor y la seguridad de la superficie HTTP. La `UX-UI-Guide` tiene su propia sección «Developer Experience en REST APIs» (§10 y §B.6) sin enlace hacia esta guía ni niveles de autoridad |
+| ver 02 | Guía del informe de solución y despliegue: contrasta sus `CTX-` con los de esta guía y la enlaza con una ruta rota (§10.2) |
+| ver 14 | Frontmatter, niveles de autoridad, prefijos de ID y glosario entre guías |
+| ver 00 | Mapa general del repositorio |
+
+## §10 Hallazgos del dominio
+
+### §10.1 Enlaces relativos rotos (comprobado)
+
+Método: script Python que extrae cada `](destino)` no-URL de los 56 archivos y prueba `os.path.exists` sobre la ruta resuelta en la copia de `ed622b1` (re-medido en la verificación: mismas cifras). Resultado: **644 enlaces relativos, 54 que no resuelven, en 26 archivos**, de los cuales 3 son falsos positivos (la expresión regular de AIP-122 `[a-z0-9-]{0,61}[a-z0-9]` en `Modelado-de-Recursos.md`, `Nomenclatura-de-URIs.md` y `Google-AIP.md`). Quedan **51 rotos reales**:
+
+| Causa | Cantidad | Ejemplo | Arreglo comprobado |
+|---|---:|---|---|
+| Enlace a la guía de documentación técnica con la ruta anterior a `82b2fe1` (`../../Documentacion-Tecnica/…`): 1 en `Convenciones.md`, 3 en `95-…/README.md`, 4 en `Arquitectura-y-REST.md`, 5 en `Spec-Driven-Development.md`, 8 en `Experiencia-del-Consumidor.md` | 21 | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/95-Transversales/Spec-Driven-Development.md#L22` | Los 9 destinos distintos existen en `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/…` (desde un tema: `../../../Documentacion-Tecnica/Creacion-Guias-Tecnicas/…`) |
+| Nombre de archivo interno que nunca existió en la historia del repo (rotos desde que la guía entró en `f94a981`) | 28 | `Clientes-y-Pruebas-de-Contrato.md` (×5), `Proteccion-y-Limites.md` (×5), `Serializacion-Con-System-Text-Json.md` (×5), `Serializacion.md`, `Consumo-de-APIs.md`, `Resiliencia.md`, `Comparativa.md` (×2 c/u), `Deprecacion.md`, `Diseno-Primero.md`, `Especificacion-OpenAPI.md`, `Experiencia-del-Desarrollador.md`, `Errores-y-Problem-Details.md` (×1 c/u) | Equivalentes obvios: `Generacion-de-Clientes-y-Pruebas-de-Contrato`, `Proteccion-de-la-Superficie`, `Serializacion-y-Modelos`, `Consumo-desde-Blazor-y-MAUI`, `Resiliencia-y-Reintentos`, `Comparativa-y-Criterios`, `Deprecacion-y-Retiro`, `Design-First-y-Code-First`, `OpenAPI`, `Experiencia-del-Consumidor`; `70-…/Errores-y-Problem-Details.md` probablemente apunta a `40-…/Manejo-de-Errores` (sin verificar la intención) |
+| Anexo que no existe | 2 | `Glosario.md` en `Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Convenciones.md#L133`; `Listas-de-Verificacion.md` en `Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Escenarios.md#L98` | Crear los anexos o quitar el enlace |
+
+Ejemplos con línea: `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/README.md#L66` (`Proteccion-y-Limites.md`), `Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/REST-y-Alternativas.md#L379` (`70-…/Errores-y-Problem-Details.md`), `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/README.md#L80-L82`. Los enlaces a la guía hermana de código (`../../Organizacion-Estilo-Patrones-Codigo/…`) **sí** resuelven.
+
+### §10.2 Piezas de entrada ausentes
+
+- `README.md` de la raíz de la guía: **0 bytes** (confirmado con `git cat-file -s` en `ed622b1`). La guía hermana de código tiene README de 159 líneas y `01-Mapa-Conceptual/Mapa-Conceptual.md`; esta no tiene ninguno de los dos.
+- `MAPA-CONCEPTUAL` figura en `traces` de 8 documentos (por ejemplo `Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/README.md#L11`) sin documento con ese `doc_id`.
+- `ANEXO-GLOSARIO` se cita en las convenciones como tabla de términos y ejemplo de prefijo (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Convenciones.md#L35`), pero `99-Anexos/` sólo tiene `Referencias.md`.
+- `00-Marco-de-Referencia/` es la única carpeta sin README de familia.
+- Enlace entrante roto: la guía de despliegue apunta a `../../Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Contextos.md` (le falta `Arquitectura/`) desde `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Contextos.md#L144`; es el único documento de fuera que enlaza esta guía (grep por el nombre de la carpeta).
+- Ni el `README.md` ni el `CHANGELOG.md` ni el `AGENTS.md` de la raíz del repo nombran la guía (grep sin resultados); `Guides/README.md` sólo enlaza la carpeta `Arquitectura/` (`Guides/README.md#L24`), que no tiene README propio: se llega a la guía navegando carpetas.
+
+### §10.3 Inconsistencias internas menores
+
+- Prefijos de fuente: las convenciones enumeran cuatro (`N`, `F`, `O`, `P`) (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Convenciones.md#L37`), pero el anexo y todas las familias usan cinco, con `G-xx` para guías de organización (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L24-L36`).
+- Numeración de secciones: seis temas (los tres de `FAM-EVO` y los tres de `FAM-ESP`) usan «## 1. Resumen ejecutivo…»; los demás, encabezados sin número. No afecta el contenido.
+
+### §10.4 Vigencia
+
+- La guía fecha todo al 2026-07-20. Afirma que .NET 8 y .NET 9 terminan soporte el 2026-11-10 «a cuatro meses» y que .NET 11 (Preview 6) tendría GA en noviembre de 2026 (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/README.md#L28-L30`). A la fecha de este índice (2026-12-10) ambas fechas ya pasaron: el fin de soporte de .NET 8/9 debería estar consumado y la GA de .NET 11 publicada (sin verificar). Lo afectado: el contraste .NET 11 en `FAM-NET`, la recomendación de OpenAPI 3.2 en `TEM-OPENAPI` y la tabla de versiones del anexo (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L192-L201`).
+- Sin cambios de contenido desde que entró al repo (`f94a981`): `82b2fe1` sólo movió la carpeta, y con ella también la guía de documentación técnica (de `Guides/Documentacion-Tecnica/` a `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/`), lo que rompió los 21 enlaces cruzados de §10.1 (comprobado en el árbol de `82b2fe1^`).
+- El anexo fecha también el draft de los campos RateLimit (`F-02`): «activo (2026-05-23), expira 2026-11-24», otra fecha ya vencida al 2026-12-10 (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L295`).
+- El anexo aísla lo no verificado en su sección 8 y prohíbe citarlo (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L471-L473`).
+
+## §11 Para la pregunta X, leé la fuente Y
+
+| Pregunta | Abrí |
+|---|---|
+| ¿Esto es «RESTful»? ¿Qué nivel de madurez tiene? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/Que-es-REST.md` · `Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/Modelo-de-Madurez.md` |
+| ¿REST, GraphQL, gRPC o mensajería? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/10-Fundamentos-REST/REST-y-Alternativas.md` |
+| ¿Cómo nombro rutas, plural, casing, IDs? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/Nomenclatura-de-URIs.md` |
+| ¿Anido o no? ¿Cuántos niveles? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/Jerarquias-y-Relaciones.md` |
+| ¿Dónde pongo «cancelar», «aprobar»? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/20-Diseno-de-Recursos/Operaciones-No-CRUD.md` |
+| ¿`PUT`, `POST` o `PATCH`? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/Metodos.md` · `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Actualizaciones-Parciales.md` |
+| ¿Qué código de estado devuelvo? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/Codigos-de-Estado.md` (anexo L586) |
+| ¿ETag, caché, `304`, `If-Match`? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/Cache-y-Peticiones-Condicionales.md` · `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/Idempotencia-y-Concurrencia.md` |
+| ¿Cómo hago reintentos seguros e `Idempotency-Key`? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/30-Semantica-HTTP/Idempotencia-y-Concurrencia.md` · `Guides/Arquitectura/Organizacion-Estilo-Rest-API/70-Seguridad-y-Robustez/Resiliencia-y-Reintentos.md` |
+| ¿Cómo pagino, filtro y ordeno? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Colecciones-y-Paginacion.md` · `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Filtrado-Orden-y-Seleccion.md` |
+| ¿Qué forma tiene un error? Problem Details | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Manejo-de-Errores.md` |
+| ¿`camelCase` o `snake_case`? Fechas, enums, nulos | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/40-Contratos-y-Representaciones/Formato-y-Nomenclatura-de-Campos.md` · `Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/Serializacion-y-Modelos.md` |
+| ¿Dónde va la versión? ¿Esto rompe? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/Estrategias-de-Versionado.md` · `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/Compatibilidad-y-Cambios-Rompientes.md` |
+| ¿Cómo deprecar y retirar? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/50-Evolucion-y-Versionado/Deprecacion-y-Retiro.md` |
+| ¿Qué versión de OpenAPI? ¿Design-first? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/60-Especificacion-y-Documentacion/OpenAPI.md` · `Guides/Arquitectura/Organizacion-Estilo-Rest-API/60-Especificacion-y-Documentacion/Design-First-y-Code-First.md` |
+| ¿Kiota, NSwag, Refit? ¿Pruebas de contrato? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/60-Especificacion-y-Documentacion/Generacion-de-Clientes-y-Pruebas-de-Contrato.md` |
+| ¿API key, JWT u OAuth? ¿Autorización por recurso? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/70-Seguridad-y-Robustez/Autenticacion-y-Autorizacion.md` |
+| ¿Rate limiting, CORS, `429`? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/70-Seguridad-y-Robustez/Proteccion-de-la-Superficie.md` |
+| ¿Minimal APIs o controllers? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/Minimal-APIs-y-Controllers.md` |
+| ¿Cómo organizo el proyecto y `Program.cs`? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/Organizacion-del-Proyecto-API.md` |
+| ¿Dónde y cómo valido? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/Validacion.md` |
+| ¿Cómo consumo desde Blazor, MVC o MAUI? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/Consumo-desde-Blazor-y-MAUI.md` |
+| ¿Cómo pruebo la API? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/80-Implementacion-en-NET/Pruebas-de-API.md` |
+| ¿Qué dice Microsoft, Google o Zalando? ¿Cuál adopto? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/90-Guias-de-la-Industria/Comparativa-y-Criterios.md` (y los tres documentos de la familia) |
+| ¿BFF, hexagonal, microservicios vistos desde la API? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/95-Transversales/Arquitectura-y-REST.md` |
+| ¿Cómo documento para el integrador? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/95-Transversales/Experiencia-del-Consumidor.md` |
+| ¿Cómo le doy una API a un agente? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/95-Transversales/Spec-Driven-Development.md` |
+| ¿Este RFC o esta guía está vigente? ¿Qué cita es obsoleta? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md` (§6 obsoletos, §7 advertencias, §8 no verificadas) |
+| ¿En qué escenario o contexto estoy? ¿Quién decide? | `Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Escenarios.md` · `Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Contextos.md` · `Guides/Arquitectura/Organizacion-Estilo-Rest-API/00-Marco-de-Referencia/Actores.md` |
+
+Citas obsoletas que la guía señala como error frecuente (`Guides/Arquitectura/Organizacion-Estilo-Rest-API/99-Anexos/Referencias.md#L400-L407`): RFC 2616 y RFC 7231 → RFC 9110/9111 (con los renombres de `413`, `414` y `422`); RFC 7807 → RFC 9457 (Zalando regla 176 todavía cita 7807); Microsoft REST API Guidelines monolítica → Azure y Graph; paquetes `Microsoft.AspNetCore.Mvc.Versioning` y `Microsoft.Extensions.Http.Polly`. PayPal API Standards: repositorio retirado (404 según la guía).
 
 ## Fuentes
 
-- `Guides/Arquitectura/Organizacion-Estilo-Rest-API/` (los 56 archivos; en especial cada `README.md` de familia, `00-Marco-de-Referencia/Convenciones.md`, `80-Implementacion-en-NET/README.md` y `99-Anexos/Referencias.md`).
-- `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Contextos.md`, `Guides/Arquitectura/Organizacion-Estilo-Patrones-Codigo/`, `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/`, `Guides/README.md`.
-- Recuentos (líneas, `doc_id`, enlaces rotos) re-medidos sobre `git ls-files`; los recuentos de bloques Mermaid/`http`/`csharp` y el detalle de §-anclas se heredan de la ia-db anterior sobre contenido idéntico.
+`Guides/Arquitectura/Organizacion-Estilo-Rest-API/**`
 
-Vigencia: 2026-11-16 · fuente `origin/main` `34929f2`.
+- Inventario de la etapa 0 (`dominio-04.md`, `inventario.md`): cantidades de archivos y líneas. Historia: `git log` y `git diff -M` sobre `f94a981` (entrada) y `82b2fe1` (renombre al 100 %), y el árbol de `Guides/` en `82b2fe1^`.
+- `Guides/README.md` (enlace a `Arquitectura/`), `README.md`, `CHANGELOG.md` y `AGENTS.md` de la raíz (búsqueda de menciones, sin resultados).
+- `Guides/Documentacion-Tecnica/Creacion-Guias-Tecnicas/` (existencia de los 9 destinos de los enlaces cruzados).
+- `Guides/Arquitectura/Organizacion-Estilo-Patrones-Codigo/README.md` y `Guides/Arquitectura/Organizacion-Estilo-Patrones-Codigo/01-Mapa-Conceptual/Mapa-Conceptual.md` (comparación de la entrada de la guía hermana).
+- `Guides/Despliegue/Documentacion-Informe-Despliegue/00-Marco-de-Referencia/Contextos.md` (advertencia de que los contextos de las guías no coinciden; enlace entrante roto).
+- `Guides/UX-UI-Design/UX-UI-Guide/UX-UI-Guide.md` (sección «Developer Experience en REST APIs», sin enlace a esta guía).

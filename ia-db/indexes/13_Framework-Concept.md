@@ -1,291 +1,538 @@
-# 13 · Framework Concept: apps .NET MAUI híbridas con contenido OTA firmado y trabajo sin red
+# 13 · Framework Concept
 
-> **Propósito**: qué hay en `Concepts/Framework-Concept/`. Es una guía de estudio con una demo ejecutable para construir
-> apps .NET MAUI cuyas pantallas Blazor WebAssembly se bajan firmadas de un canal propio y se activan sin pasar por la
-> tienda. Este índice dice en qué orden se lee, qué decide cada pieza, cómo se compila y se prueba la demo y qué
-> inconsistencias tiene hoy el corpus.
-> **Fuentes primarias**: `Concepts/Framework-Concept/Developer-Guide.md` (`FC-GUIA-INDICE`, v1.0.0, índice único de la
-> guía en capítulos), `Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md` (`FC-GUIA-LIBRO`, el libro que
-> reúne todo), `Concepts/Framework-Concept/README.md` (`GUIA-PORTADA`) y `Concepts/Framework-Concept/Demo/README.md`.
-> **Vigencia**: 2026-11-16, verificado contra `Lab-Documentos` `main` `34929f2`. Reemplaza al índice `12_Framework-Concept.md`
-> de la ia-db v1.x (2026-10-29, `66d3b5a`).
+> **Propósito**: destilar la guía de estudio «Framework Concept» (apps .NET MAUI con pantallas Blazor WebAssembly
+> que se actualizan desde un servidor propio sin pasar por las tiendas), su libro unificado, su Conocimiento, su ADR,
+> la demo compilable y los dos workflows que la verifican, para responder preguntas del dominio sin abrir los 281
+> archivos y saber cuál abrir para el detalle.
+> **Fuente primaria**: `Concepts/Framework-Concept/Developer-Guide.md` (`FC-GUIA-INDICE`, único índice del conjunto
+> por la decisión P10, aunque quedó con el estado viejo: para el estado al día manda el libro, ver 13 §7.3) y, para leer de corrido, `Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md`
+> (`FC-GUIA-LIBRO`); el estado real de la demo, en `Concepts/Framework-Concept/Demo/README.md`.
+> **Vigencia**: ia-db 3.0 · Lab-Documentos main ed622b1 (2026-12-09) · generado 2026-12-10
 
-## Índice
+## §1 En una pantalla
 
-1. [Definiciones](#1-definiciones)
-2. [En una pantalla](#2-en-una-pantalla)
-3. [Inventario de la guía](#3-inventario-de-la-guía)
-4. [Rutas de lectura](#4-rutas-de-lectura)
-5. [Conceptos y decisiones clave](#5-conceptos-y-decisiones-clave)
-6. [La demo (`Demo/`)](#6-la-demo-demo)
-7. [CI: los dos workflows](#7-ci-los-dos-workflows)
-8. [Procedencia y relaciones](#8-procedencia-y-relaciones)
-9. [Estado y vigencia](#9-estado-y-vigencia)
-10. [Hallazgos](#10-hallazgos)
-11. [Para preguntas X → leé Y](#11-para-preguntas-x--leé-y)
-12. [Fuentes](#12-fuentes)
+- **Qué es.** Una guía de estudio para construir una app .NET MAUI cuyas pantallas de negocio se escriben en Razor,
+  corren como Blazor WebAssembly **sin AOT** dentro de un WebView y se bajan firmadas desde un canal propio; la app se
+  parte en **contenedor nativo** (se instala por tienda, cambia poco) y **contenido** (se baja y se activa en el
+  próximo arranque en frío). Las encuestas viajan como datos JSON versionados
+  (`Concepts/Framework-Concept/Developer-Guide.md#L31-L45`).
+- **Por qué así.** Google Play prohíbe que una app se actualice por otro camino que la tienda, salvo código que corre
+  en una máquina virtual o intérprete con acceso indirecto a las API (JavaScript en un WebView); por eso todo acceso
+  al teléfono pasa por un puente (`Concepts/Framework-Concept/Developer-Guide.md#L125-L137`).
+- **Seis reglas que no se negocian**: bajar no es aplicar; nada sin firma (ECDSA P-256, el índice vence a los 30 días);
+  sólo hacia adelante; el puente es un contrato; lo pendiente no se toca; ningún PR entra en rojo (`fw-ok`)
+  (`Concepts/Framework-Concept/Developer-Guide.md#L171-L181`).
+- **Tres capas de documentos**: la guía original (índice + `00` a `08` + `99`, 2026-10-26), el libro unificado
+  (2026-11-01, 12 capítulos y 8 anexos) y el Conocimiento para arrancar proyectos (2026-11-01). La guía original
+  quedó congelada a propósito (ADR-0001): el libro y la demo son lo más nuevo.
+- **La demo** (261 archivos, 28 058 líneas): 9 proyectos .NET 10 (Core, Shell MAUI Android+iOS, Content Blazor WASM,
+  Tools, Receptor, Shell.Diseno y tres suites NUnit), guion único `scripts/guion.sh`, compuerta local
+  `scripts/ci-local.sh` y parches de «rojo provocado».
+- **La CI**: `framework-concept-demo.yml` (compuerta del PR; `fw-ok` es el único check requerido de `main`) y
+  `framework-concept-ios.yml` (entrega en el simulador de iOS, fuera de la compuerta). Los dos corren en runners de
+  GitHub: iOS en `macos-15` desde el 2026-11-18 y la compuerta en `ubuntu-latest` desde el 2026-12-09 (ver 13 §5.6).
+- **Estado abierto más importante**: el tiempo al primer render (TPR) en el teléfono de medida **NO CUMPLE** el umbral
+  de 5 000 ms (`Concepts/Framework-Concept/Demo/README.md#L537-L539`).
+- **Choque principal**: buena parte de la guía original quedó desactualizada frente a la demo y la CI (runner propio,
+  iOS «sólo diseño», puente 1.1.0/1.2.0, citas por número de línea que se corrieron). Ver 13 §7. Entre la base de la
+  2.0 (34929f2) y ed622b1 la carpeta `Concepts/Framework-Concept/` no cambió: sólo cambiaron los dos workflows
+  (`git log 34929f2..ed622b1`: 574c1ee, 27a1ae9, 16a320f).
 
-## 1. Definiciones
+## §2 Inventario
 
-| Término | Significado | Fuente |
-| --- | --- | --- |
-| Contenedor nativo (*native shell*, sin. *native wrapper*) | La app MAUI que se instala desde la tienda. Aloja el WebView, el puente nativo y el verificador de firma, y no trae las pantallas de negocio | `Decisiones/ADR-0001-Contenedor-Nativo.md` §2 |
-| Cascarón (coloq.) | Nombre original del contenedor nativo. En la prosa nueva sólo aparece como remisión, pero sigue en nombres de archivo, en el código y en los capítulos 00–08 | ADR-0001 §2–§3 |
-| App híbrida con contenido OTA | El modelo completo. **No** es Blazor Hybrid, que compila las pantallas dentro del binario | ADR-0001 §2 |
-| Contenido web / paquete de actualización OTA | Las pantallas Razor compiladas a Blazor WASM. Se descargan como zip firmado, se verifican y se sirven desde el disco | ADR-0001 §2; `01-Actualizacion-Sin-Tienda.md` |
-| Definiciones | Las encuestas son datos JSON y se corrigen sin subir la versión del contenedor | `02-Cascaron-Puente-Y-Capacidades.md`; `Demo/definiciones/` |
-| Canal firmado | Índice firmado (`semilla/indice.json` + `.sig`, `keyId`, `expires`). Si la firma está rota, la actualización se rechaza | `01-…`; `Demo/semilla/indice.json` |
-| Puente | El contrato contenedor ↔ contenido: tabla de métodos, catálogo de capacidades y transporte. Su versión mayor es la identidad del contrato | `Demo/versionado/puente.json`; `Demo/src/FrameworkConcept.Core/Contracts/contrato.json` |
-| Outbox | Cola local de envíos pendientes. La base local SQLite es la fuente de verdad (*offline-first*) | Libro cap. 5; `Conocimientos/…` §6 |
-| TPR | Tiempo hasta el primer render del contenido en un arranque en frío. Lo marca `FC-MARCA primer-render`. Umbral: ≤ 5 000 ms en el teléfono de medida | Libro Anexo H.3; `Demo/README.md` §«Medición del TPR» |
-| `fw-ok` | Job agregador estricto de `framework-concept-demo.yml` y único check requerido de `main`. Si un job queda omitido o cancelado, el check da rojo | `06-Procedimientos-…` (`FC-TEM-06`); workflow, cabecera P6.3 |
-| Rojo provocado | Un parche de `Demo/etapas/` que pone una suite en rojo a propósito, para demostrar que la suite mira lo que dice mirar | `Demo/etapas/README.md`; `04-Estrategia-De-Pruebas.md` |
-| N1…N5 | Núcleos temáticos de la guía en capítulos (actualización, contenedor, integración, pruebas, demo) | `08-Cohesion-Global.md` §2 |
-| P1…P11 | Decisiones numeradas del expediente 0001 que el código y los YAML citan (p. ej. P6.2 sin `paths`, P7 versionado, P8 rojos, P10 índice único) | Cabeceras de `framework-concept-demo.yml` y de `Demo/versionado/*` |
+Cantidades medidas por el inventario del dominio (281 archivos de texto, 35 455 líneas, más 1 binario).
 
-## 2. En una pantalla
+| Grupo | Archivos | Líneas | Notas |
+|---|---:|---:|---|
+| Raíz: `README.md`, `Developer-Guide.md`, `MAUI-Framework-Developer-Guide.md`, `Framework-APP.md` | 4 | 3 845 | El libro solo tiene 2 865 líneas |
+| Capítulos `00-Marco.md` a `08-Cohesion-Global.md` y `99-Anexos.md` | 10 | 2 479 | Todos `status: borrador`, `last_review: 2026-10-26` |
+| `Conocimientos/` | 2 | 400 | Knowledge (386) + README (14) |
+| `Decisiones/` | 2 | 118 | ADR-0001 (94) + README (24) |
+| `Demo/` | 261 | 28 058 | + `semilla/paquetes/contenido-1.0.0.zip` (binario, no leído) |
+| `.github/workflows/framework-concept-*.yml` | 2 | 555 | demo 229, ios 326 |
+| **Total** | **281** | **35 455** | |
 
-- **Dos formas de la misma guía**:
-  - la **guía en capítulos** (`Developer-Guide.md`, `00-Marco`, `01`–`08`, `99-Anexos`; edición 2026-10-26, todos en `borrador`);
-  - el **libro** `MAUI-Framework-Developer-Guide.md` (`FC-GUIA-LIBRO`, 2 865 líneas, «1.0.0-borrador», reedición 04 del
-    2026-11-01), que reúne todo en un texto autocontenido de 12 capítulos y anexos A–H.
-- **Capa nueva desde la ia-db anterior**:
-  - `Decisiones/` (ADR-0001, *contenedor nativo* en lugar de «cascarón», vigente desde el 2026-11-02);
-  - `Conocimientos/` (un conocimiento reutilizable para arrancar proyectos con estos principios);
-  - el contenedor nativo en iOS (simulador) con su workflow de entrega `framework-concept-ios.yml`.
-- **Demo**: una solución .NET 10 con tres proyectos de producto (`Shell`, `Core`, `Content`), tres de pruebas y tres
-  herramientas. Compila dentro de un contenedor (`Demo/contenedor/Dockerfile`), sin .NET en el host. iOS compila sólo en una
-  Mac con la receta fija `Demo/ci/receta/ios/versiones.env`.
-- **CI**:
-  - `framework-concept-demo.yml` es la compuerta de PR (`fw-ok`) y corre en un runner propio con la etiqueta `ci-hdcm`;
-  - `framework-concept-ios.yml` es la entrega iOS en `main` o a mano. **No** es compuerta.
-- **Fuera del conjunto**: `Framework-APP.md` es el borrador original del PO. Se conserva como documento de origen y no
-  se edita (`99-Anexos.md` §8; ADR-0001 §3).
+Subcarpetas de `Demo/` (de la ficha de relevamiento, contadas sobre el inventario):
 
-## 3. Inventario de la guía
+| Subcarpeta | Arch. | Líneas | Qué es |
+|---|---:|---:|---|
+| raíz (README, DISENO, MAPA, sln, slnf, props, global.json) | 8 | 1 579 | Documentación y cadena de herramientas |
+| `src/FrameworkConcept.Core/` | 55 | 4 354 | Núcleo `net10.0` sin MAUI |
+| `src/FrameworkConcept.Shell/` | 81 | 9 397 | Contenedor nativo MAUI (4 105 líneas son `Data/Compilado/`, generado) |
+| `src/FrameworkConcept.Content/` | 32 | 3 946 | Contenido Blazor WASM |
+| `tests/` (Core 14 · Update 9 · Gate 14) | 37 | 4 753 | NUnit |
+| `tools/` (Tools 11 · Receptor 8 · Shell.Diseno 2) | 21 | 1 912 | CLI de publicación, doble del servidor, diseño EF |
+| `scripts/` | 6 | 942 | `guion.sh` (608), `ci-local.sh`, `contenedor.sh`, `imagen.sh`, `modelo-compilado.sh`, `humo-ios.sh` |
+| `definiciones/` + `semilla/` | 6 | 656 | Encuesta como datos; semilla embebida |
+| `infra/keycloak/` | 2 | 290 | Emisor OIDC de ensayo |
+| `etapas/`, `versionado/`, `ci/receta/ios/`, `contenedor/`, `claves/`, `.config/` | 13 | 229 | Parches, versiones, receta iOS, Dockerfile, clave pública |
 
-Rutas bajo `Concepts/Framework-Concept/`. La carpeta tiene 284 archivos versionados: 22 fuera de `Demo/` y 262 dentro
-(`git ls-files` en `34929f2`). Las líneas son `wc -l`.
+## §3 Mapa de la estructura interna: qué responde cada documento
 
-| Ruta | `doc_id` · `doc_type` | Líneas | Qué contiene |
-| --- | --- | ---: | --- |
-| `README.md` | `GUIA-PORTADA` · portada | 55 | §0 «Empezá acá» (4 pasos), vocabulario del ADR, mermaid portada → índice. Aclara que **no es índice** (P10) |
-| `Developer-Guide.md` | `FC-GUIA-INDICE` · indice, v1.0.0 | 543 | §1 resumen, §2 lector, §3 tabla de documentos y ruta, §4 la idea en una página, §5 recorrido con la demo, §6 diez ejercicios, §7 rojos provocados, §8 limitaciones, **§9 plataformas verificadas y plan** (nuevo) |
-| `00-Marco.md` | `FC-MARCO-REFERENCIA` · marco-de-referencia | 257 | Vocabulario mínimo, escenarios, contextos, actores, mapa «estoy acá → qué aplico» (§6) |
-| `01-Actualizacion-Sin-Tienda.md` | `FC-TEM-01` · tema | 262 | N1: contenido descargable, canal firmado, activación, rollback, semilla |
-| `02-Cascaron-Puente-Y-Capacidades.md` | `FC-TEM-02` · tema | 284 | N2: puente, catálogo de capacidades, predicado de compatibilidad, base local, outbox, encuestas como datos |
-| `03-Integracion-Y-Versionado.md` | `FC-TEM-03` · tema | 236 | N3: alternativas de ramas, protección, líneas de versión (conceptos) |
-| `04-Estrategia-De-Pruebas.md` | `FC-TEM-04` · tema | 188 | N4: capas, compuerta mínima, rojos provocados |
-| `05-La-Demo-Como-Caso-De-Estudio.md` | `FC-TEM-05` · tema | 204 | N5: del caso base a la app autoactualizable, contenedor de build, guion |
-| `06-Procedimientos-PR-Integracion-Versionado.md` | `FC-TEM-06` · tema | 339 | `fw-ok`, ramas, protección de `main`, las cuatro líneas de versión, fusionar y publicar, §8 procedimientos |
-| `07-Red-Y-Autenticacion.md` | `FC-TEM-07` · tema | 325 | Estado de red, política de acciones, OIDC + PKCE, desbloqueo con la seguridad del teléfono |
-| `08-Cohesion-Global.md` | `FC-TEM-08` · tema | 127 | Grafo de núcleos, contratos en cada borde, contradicciones resueltas |
-| `99-Anexos.md` | `FC-ANEXO-99` · anexo | 257 | Glosario, equivalencias de nombres, fuentes, trazabilidad a folios, mapa guía ↔ demo, pendientes y NO VERIFICADO, §8 insumos fuera del conjunto |
-| `MAUI-Framework-Developer-Guide.md` | `FC-GUIA-LIBRO` · libro | 2 865 | Libro en 5 partes, 12 capítulos y anexos A–H (ver §4) |
-| `Decisiones/README.md` | `FC-DECISIONES` · indice | 24 | Índice de ADR |
-| `Decisiones/ADR-0001-Contenedor-Nativo.md` | `FC-ADR-0001` · proceso, **vigente** | 94 | Término y regla de uso. Alcance del renombre y lo que no se toca. Riesgo con `Microsoft.Maui.Controls.Shell` |
-| `Conocimientos/README.md` | — (sin frontmatter) | 14 | Tabla de conocimientos y convenciones de cita (`[ruta:líneas]`, `[Libro §x]`, `[Rn]`) |
-| `Conocimientos/Knowledge-App-Hibrida-OTA-Offline-First.md` | — (encabezado de conocimiento: alias, naturaleza «propio», v1.0, Vigente, 2026-11-01) | 386 | Qué decidir y en qué orden: cuándo sí y cuándo no, arquitectura, contrato del puente, OTA, outbox, sesión y equipos compartidos, métricas de arranque, pruebas, checklist de arranque, límites |
-| `Framework-APP.md` | — (sin frontmatter) | 382 | Borrador del PO: qué se quiere, punto crítico, login, cámara, red, SQLite, puente, estructura tentativa, PoC, decisiones abiertas, riesgos |
-| `Demo/**` | — | 262 archivos | Ver §6 |
+### §3.1 Guía original (2026-10-26)
 
-Todos los capítulos llevan el mismo esqueleto: resumen ejecutivo, definición, aplicación por escenario, ejemplos,
-preguntas guía, criterios de calidad, anexo con plantilla comentada, observaciones y referencias. Cada uno declara
-`traces` hacia los demás `FC-*`.
+| Documento | Id | Responde | Secciones clave |
+|---|---|---|---|
+| `README.md` | `GUIA-PORTADA` | Por dónde empezar; aclara que no es índice | `Concepts/Framework-Concept/README.md#L22-L45` |
+| `Developer-Guide.md` | `FC-GUIA-INDICE` | La idea en una página, recorrido con la demo, 10 ejercicios, rojos provocados, limitaciones | tabla de documentos `Concepts/Framework-Concept/Developer-Guide.md#L81-L104` |
+| `00-Marco.md` | `FC-MARCO-REFERENCIA` | Vocabulario, siete escenarios `ESC-1`…`ESC-7`, contextos, actores, mapa «estoy acá → qué aplico» | `Concepts/Framework-Concept/00-Marco.md#L92-L157` |
+| `01-Actualizacion-Sin-Tienda.md` | `FC-TEM-01` | N1: canal firmado, activación, rollback, semilla, políticas de tienda | `Concepts/Framework-Concept/01-Actualizacion-Sin-Tienda.md#L40-L143` |
+| `02-Cascaron-Puente-Y-Capacidades.md` | `FC-TEM-02` | N2: puente, catálogo, predicado de compatibilidad, base local, outbox, encuestas como datos | `Concepts/Framework-Concept/02-Cascaron-Puente-Y-Capacidades.md#L41-L193` |
+| `03-Integracion-Y-Versionado.md` | `FC-TEM-03` | N3: ramas, protección, líneas de versión (conceptos) | `Concepts/Framework-Concept/03-Integracion-Y-Versionado.md#L43-L156` |
+| `04-Estrategia-De-Pruebas.md` | `FC-TEM-04` | N4: capas, compuerta mínima, rojos provocados | `Concepts/Framework-Concept/04-Estrategia-De-Pruebas.md#L40-L97` |
+| `05-La-Demo-Como-Caso-De-Estudio.md` | `FC-TEM-05` | N5: cómo está armada la demo y de dónde sale | `Concepts/Framework-Concept/05-La-Demo-Como-Caso-De-Estudio.md#L40-L113` |
+| `06-Procedimientos-PR-Integracion-Versionado.md` | `FC-TEM-06` | Los pasos: `fw-ok`, proteger `main`, qué versión sube cada cambio, fusionar y publicar | `Concepts/Framework-Concept/06-Procedimientos-PR-Integracion-Versionado.md#L180-L321` |
+| `07-Red-Y-Autenticacion.md` | `FC-TEM-07` | Estado de red, política de acciones, OIDC + PKCE, desbloqueo con la seguridad del teléfono | `Concepts/Framework-Concept/07-Red-Y-Autenticacion.md#L45-L230` |
+| `08-Cohesion-Global.md` | `FC-TEM-08` | Núcleos ↔ documentos, contratos entre núcleos, contradicciones resueltas | `Concepts/Framework-Concept/08-Cohesion-Global.md#L103-L116` |
+| `99-Anexos.md` | `FC-ANEXO-99` | Glosario, fuentes, trazabilidad P1–P13 a folios, mapa guía↔demo, pendientes, apartamientos | `Concepts/Framework-Concept/99-Anexos.md#L193-L245` |
 
-## 4. Rutas de lectura
+Cada tema `01`–`07` repite el mismo molde: Resumen ejecutivo, Definición, Aplicación por escenario, Ejemplos
+concretos, Preguntas guía, Criterios de calidad, Anexo (plantilla comentada), Observaciones, Referencias; `06` agrega
+§8 «Procedimientos» (apartamiento X-2) (`Concepts/Framework-Concept/99-Anexos.md#L221-L245`).
 
-**Guía en capítulos** (`Developer-Guide.md` §3; portada, mermaid):
+### §3.2 Libro unificado `MAUI-Framework-Developer-Guide.md` (2026-11-01, «1.0.0-borrador», reedición 04)
 
-```text
-README (portada) → Developer-Guide (índice único)
-   → 00-Marco → 01 … 07 (temas) → 08-Cohesión → 99-Anexos
-   «hacerlo ahora»: Developer-Guide §6 ejercicios · «evaluar un PR»: preguntas guía + FC-TEM-06
+| Parte | Capítulo | Líneas |
+|---|---|---|
+| Prólogo | Cómo usar el libro; convención de marcas | `Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L53-L102` |
+| I Fundamentos | 1 App híbrida que se actualiza sola y trabaja sin red · 2 Marco de referencia (escenarios, contextos CTX) | `Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L103-L572` |
+| II Mecanismo | 3 OTA firmada con rollback · 4 Contenedor nativo y contrato del puente · 5 Base local y outbox · 6 Red y sesión | `Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L573-L1513` |
+| III Ingeniería | 7 Integración y versionado · 8 Estrategia de pruebas · 9 Seguridad del entorno y cuentas en la industria | `Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L1514-L2033` |
+| IV Práctica | 10 La demo y ejercicios · 11 Cohesión y mantenimiento de la guía | `Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L2034-L2364` |
+| V Industria | 12 El framework en la industria (Apple 2.5.2/4.7/4.7.2, Play, SaaS de *live updates*) | `Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L2365-L2502` |
+| Anexos | A Glosario · B Referencias R1… · C Folios y ensayos · D Mapa libro↔demo · E Marcas de estado · F Plantillas · G Diferencias con `Framework-APP.md` · H Historia de tramos y corrida fechada | `Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L2503-L2865` |
+
+El libro reúne la guía original en un texto autocontenido; sus rutas son relativas a `Concepts/Framework-Concept/`
+(`Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L17-L20`). A diferencia de la guía original, ya usa
+«contenedor nativo» y registra el ensayo en el simulador de iOS 26
+(`Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L485`). Anexo H.2 fija la última corrida fechada
+(2026-11-01): `Core.Tests` 220, `Update.Tests` 102, `Gate.Tests` 56 + 2 omitidas (58 con `FC_GATE_BASE`); contrato del
+puente 1.2.0 con 21 métodos, 4 eventos y 3 entradas de catálogo
+(`Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L2834-L2852`).
+
+### §3.3 Conocimiento, ADR y borrador
+
+| Documento | Responde | Cita |
+|---|---|---|
+| `Conocimientos/Knowledge-App-Hibrida-OTA-Offline-First.md` (v1.0, Vigente, 2026-11-01) | Cuándo conviene una app híbrida con OTA y cuándo no; 13 principios P-1…P-13 con criterio; arquitectura de referencia; contrato del puente; OTA (firma, staging, rollback, economía de datos); outbox; sesión y equipos compartidos; métricas de arranque; checklist de arranque | `Concepts/Framework-Concept/Conocimientos/Knowledge-App-Hibrida-OTA-Offline-First.md#L44-L93` |
+| `Conocimientos/README.md` | Convención de citas del Conocimiento (`[ruta:líneas]`, `[Libro §x]`, `[Rn]`) y marcas **propuesta** / **NO VERIFICADO** / **NO EJECUTADO** | `Concepts/Framework-Concept/Conocimientos/README.md#L11-L14` |
+| `Decisiones/ADR-0001-Contenedor-Nativo.md` (aceptado, 2026-11-02) | El término «contenedor nativo» (*native shell*) reemplaza a «cascarón»; regla de uso y alcance del renombre | `Concepts/Framework-Concept/Decisiones/ADR-0001-Contenedor-Nativo.md#L31-L52` |
+| `Decisiones/README.md` | Tabla de ADR; un ADR no se reescribe, se sustituye por otro | `Concepts/Framework-Concept/Decisiones/README.md#L17-L24` |
+| `Framework-APP.md` | Borrador original del PO (2026-10-03): qué se quiere, el punto crítico, login, cámara, red, SQLite, puente, decisiones abiertas, riesgos | `Concepts/Framework-Concept/Framework-APP.md#L1-L4` |
+
+### §3.4 Documentos de la demo
+
+| Documento | Responde | Cita |
+|---|---|---|
+| `Demo/README.md` (541 l.) | Qué hace falta, cómo se compila y se prueba, cómo se corre, iOS, carpetas, dónde está cada decisión P1–P13 en el código, historia de tramos A1–A4 y TPR | `Concepts/Framework-Concept/Demo/README.md#L231-L246` |
+| `Demo/DISENO-RED-Y-AUTENTICACION.md` (726 l.) | Diseño del incremento de red combinada, sesión OIDC, política de acciones, receptor que valida el token, contrato del puente, Keycloak de ensayo, plan de pruebas (folio 038) | `Concepts/Framework-Concept/Demo/DISENO-RED-Y-AUTENTICACION.md#L30-L50` |
+| `Demo/MAPA-CASO-BASE.md` (74 l.) | De dónde sale cada archivo copiado de `MovilidadUrbana.MAUI` (Lab-E2E.WebBlazor, commit `8fb4c3a`) y qué se le cambió | `Concepts/Framework-Concept/Demo/MAPA-CASO-BASE.md#L1-L12` |
+| `Demo/etapas/README.md` | Los tres parches de rojo provocado y qué tiene que pasar | `Concepts/Framework-Concept/Demo/etapas/README.md#L10-L16` |
+
+## §4 Conceptos y decisiones clave
+
+### §4.1 Vocabulario propio (ADR-0001)
+
+| Término | Inglés | Qué es |
+|---|---|---|
+| **contenedor nativo** | *native shell* (sin. *native wrapper*) | La app MAUI de tienda: aloja el WebView, el puente y el verificador de firma; no trae pantallas de negocio |
+| **app híbrida con contenido OTA** | *hybrid app with OTA content* | El modelo completo. **No es Blazor Hybrid** (que compila las pantallas en el binario) |
+| **contenido web** | *web content* | Pantallas Blazor WASM que corren en el WebView |
+| **paquete de actualización OTA** | *OTA update bundle* | Lo que se distribuye: se baja, se verifica la firma, se sirve desde el disco |
+| cascarón (coloq.) | — | Sólo remisión; sigue vivo en nombres de archivo, código (`FrameworkConcept.Shell`, `PuenteDelCascaron`) y en la guía original |
+
+Fuente: `Concepts/Framework-Concept/Decisiones/ADR-0001-Contenedor-Nativo.md#L31-L42`. Riesgo declarado:
+`FrameworkConcept.Shell` puede confundirse con `Microsoft.Maui.Controls.Shell` (plantilla de navegación que la demo
+no usa); se mitiga con una nota en el glosario, sin renombrar código
+(`Concepts/Framework-Concept/Decisiones/ADR-0001-Contenedor-Nativo.md#L87-L94`). Glosario completo de la guía:
+`Concepts/Framework-Concept/99-Anexos.md#L28-L79`; equivalencias de nombres del modelo: `Concepts/Framework-Concept/99-Anexos.md#L81-L89`.
+
+### §4.2 Las trece decisiones del expediente 0001 (P1–P13)
+
+Las marca la guía entre paréntesis. Las fija el dictamen de la ronda 2 (folio 035; algunas con folios adicionales,
+p. ej. 036 para P1 y 038 para P4); el folio 037 trae el plan de aplicación A1–A5 y el cierre. Los folios están en el
+repositorio de documentación, fuera de este repo (sin verificar desde acá). Trazabilidad a folios y a temas:
+`Concepts/Framework-Concept/99-Anexos.md#L133-L145`.
+
+| P | Tema | Dónde en la guía | Dónde en el código |
+|---|---|---|---|
+| P1 | Modelo de contenido (Blazor WASM sin AOT; encuestas como datos; TPR ≤ 5 s) | `FC-TEM-01` | `Content.csproj` (`RunAOTCompilation=false`) |
+| P2 | Canal de actualización: índice firmado por canal y mayor, `expires`, retiradas | `FC-TEM-01` | `Core/Contracts/Canal/`, `Core/Update/` |
+| P3 | Puente `Call(sobre)`; contrato = tabla + catálogo + transporte; rango con techo | `FC-TEM-02` | `Core/Contracts/Puente/`, `RangoDeVersion.cs` |
+| P4 | Entrada del usuario (login, desbloqueo) | `FC-TEM-07` | `Core/Auth/`, `Shell/Auth/` |
+| P5 | Datos locales: EF Core SQLite detrás de `IDb` | `FC-TEM-02` | `Shell/Data/` |
+| P6 | Procedimiento de PR: un workflow, `fw-ok` único check, guarda de fork | `FC-TEM-03`, `FC-TEM-06` | `framework-concept-demo.yml` |
+| P7 | Cuatro líneas de versión | `FC-TEM-03`, `FC-TEM-06` | `versionado/`, `VersionSemantica.cs` |
+| P8 | Compuerta mínima (6 pasos) | `FC-TEM-04` | `scripts/ci-local.sh`, `tests/` |
+| P9 | iOS | `FC-TEM-02`, `FC-TEM-03` | `Shell/Platforms/iOS/`, `framework-concept-ios.yml` |
+| P10 | Estructura de la guía: un único índice | conjunto | — |
+| P11 | Alcance de la demo (dominio copiado del caso base) | `FC-TEM-05` | `MAPA-CASO-BASE.md` |
+| P12 | Capacidades: catálogo frente al manifiesto | `FC-TEM-02` | `CatalogoDeCapacidades.cs`, `ManifiestoContenido.cs` |
+| P13 | Encuestas entre versiones: la respuesta viaja con su versión de definición | `FC-TEM-02` | `RespuestaDeEncuesta.cs`, `definiciones/` |
+
+Columna «código»: la tabla del README (`Concepts/Framework-Concept/Demo/README.md#L231-L246`) cubre P1, P2, P3, P4,
+P7, P12 y P13; las filas de P5, P6, P8, P9 y P11 salen de los comentarios `// P<n>` y de los workflows (por ejemplo,
+P5 en `Concepts/Framework-Concept/Demo/src/FrameworkConcept.Shell/MauiProgram.cs#L30`).
+
+### §4.3 Mecanismo de actualización (N1)
+
+- **Ciclo**: el actualizador consulta el índice en segundo plano, baja paquete y definiciones a *staging*, verifica,
+  y activa en el **próximo arranque en frío**, antes de mostrar (P2) (`Concepts/Framework-Concept/Developer-Guide.md#L173-L175`).
+- **Rollback por evidencia positiva**: una versión se confirma sólo si el contenido avisa `Listo`; tras
+  `CargasSinListoParaFallar = 2` cargas sin `Listo` vuelve a la anterior y la marca fallida
+  (`Concepts/Framework-Concept/Demo/src/FrameworkConcept.Core/Update/Actualizador.cs#L39`). Sólo cuentan los arranques
+  en que el WebView empezó a cargar la versión (pidió `_framework/dotnet.js`); el 2 es criterio de la demo, no valor de
+  producto (`Concepts/Framework-Concept/Demo/README.md#L91-L97`).
+- **Firma**: ES256 (ECDSA P-256 + SHA-256, formato IEEE P1363) sobre el índice, con la criptografía de la plataforma y
+  sin NuGet (`Concepts/Framework-Concept/Demo/src/FrameworkConcept.Core/Update/FirmaEs256.cs#L7-L11`);
+  en el repo sólo está la clave **pública** de demostración (`Demo/claves/publica-demo.pem`).
+- **Valores de producto** (confirmados por el PO en el folio 036): WebView mínimo 94, iOS mínimo 16.4, vigencia del
+  índice 30 días, renovación 7 días, reanudación 15 min, aviso de retiro 30 días, 3 paquetes retenidos en el servidor,
+  2 versiones en el teléfono, 1 arranque hasta aplicar una obligatoria
+  (`Concepts/Framework-Concept/Demo/src/FrameworkConcept.Core/Contracts/ParametrosDeProducto.cs#L10-L34`). El piso de
+  iOS 16.4 lleva en el código la marca «Diseño sin ensayo, NO VERIFICADO»
+  (`Concepts/Framework-Concept/Demo/src/FrameworkConcept.Core/Contracts/ParametrosDeProducto.cs#L12-L13`).
+- **Semilla**: contenido 1.0.0 y definición v1 embebidos en el APK para el primer arranque sin red
+  (`Demo/semilla/`, generada con `guion.sh semilla` pero versionada).
+
+### §4.4 Contrato del puente (N2)
+
+- **Un solo método**: `PuenteDelCascaron.Call(sobre)`; una operación nueva es una fila de la `TablaDeMetodos` y un caso
+  en `DespachadorDelPuente`, no un método C# nuevo. La llamada viaja como `POST /__hwvInvokeDotNet` al mismo origen
+  (`Concepts/Framework-Concept/Demo/src/FrameworkConcept.Shell/Bridge/PuenteDelCascaron.cs#L9-L17`).
+- **Estado en ed622b1**: versión **1.3.0** (`Concepts/Framework-Concept/Demo/src/FrameworkConcept.Core/Contracts/Puente/ContratoDelPuente.cs#L18`,
+  igual en `Demo/versionado/puente.json`); `contrato.json` (472 l.) trae 21 métodos (`actions.*`, `auth.*` ×7,
+  `bridge.handshake`/`ready`, `device.info`, `documents.*` ×4, `encuestas.*` ×2, `network.status`, `outbox.*` ×2),
+  4 eventos (`actions/auth/network/outbox.changed`) y 3 entradas de catálogo (`auth.session` 1.1.0, `device.info` 1.0.0,
+  `network.status` 1.1.0) (`Concepts/Framework-Concept/Demo/src/FrameworkConcept.Core/Contracts/contrato.json#L1-L10`).
+- **Historia**: 1.0.0 (E02) → 1.1.0 (incremento de red) → 1.2.0 (login tradicional) → 1.3.0 (eventos por
+  `ScriptEnLaVista`, el mismo camino en Android e iOS) (`Concepts/Framework-Concept/Demo/DISENO-RED-Y-AUTENTICACION.md#L8`;
+  `Concepts/Framework-Concept/Demo/README.md#L114-L116`). Los conteos de 1.2.0 (libro, Anexo H.2) y de 1.3.0 coinciden:
+  el cambio no agregó métodos.
+- **Instantánea**: `Gate.Tests` compara el código con `contrato.json`; cambiar el contrato sin subir el puente es el
+  rojo r01 (`Concepts/Framework-Concept/Developer-Guide.md#L494`).
+- **Ningún token cruza el puente**: el contenido recibe `auth.session`, nunca el secreto
+  (`Concepts/Framework-Concept/Developer-Guide.md#L237-L242`).
+
+### §4.5 Las cuatro líneas de versión (P7)
+
+| Línea | Fuente única | Valor en ed622b1 | La sube… (sale por) |
+|---|---|---|---|
+| Contenedor nativo | `Demo/versionado/version-cascaron.props` (`ApplicationDisplayVersion` + `ApplicationVersion` entero monótono) | 1.0.0 / build 1 | permisos, XAML, código nativo, SDK, MAUI (tienda) |
+| Puente | `Demo/versionado/puente.json` (= `ContratoDelPuente.Version` = `contrato.json`) | 1.3.0 | tabla de métodos, catálogo o transporte (menor o mayor) |
+| Contenido | `Demo/versionado/contenido.json` (SemVer sin pre-release; el empaquetador agrega `+<commit>`) | 1.0.0 | Razor, CSS, JS del contenido (canal) |
+| Definición | `version` de cada `definiciones/<encuesta>/vN.json` | v1, v2 | una encuesta: `vN.json` nuevo con `version` + 1 (canal, sin contenido nuevo) |
+
+Más la **fase** (`Demo/versionado/fase.json` = «diseño»), desvío de nombre declarado frente a `rutas.json` de P7
+(`Concepts/Framework-Concept/Demo/versionado/fase.json#L1-L4`). Qué versión sube cada cambio:
+`Concepts/Framework-Concept/06-Procedimientos-PR-Integracion-Versionado.md#L276-L287`; la instantánea de `Gate.Tests`
+comprueba que `puente.json`, `ContratoDelPuente.Version` y `contrato.json` coincidan.
+
+### §4.6 Red y autenticación (FC-TEM-07, folio 038)
+
+- Por defecto el ingreso y el desbloqueo son pantallas del contenido (`-p:FcPantallasDeSesion=Contenido`) con
+  formulario propio (`-p:FcModoDeIngreso=Formulario`); el contenedor nativo canjea con Direct Access Grant (ROPC), que
+  sólo habilita el emisor de ensayo; en producción corresponde OAuth 2.0 for First-Party Applications o el modo
+  Navegador (RFC 8252) (`Concepts/Framework-Concept/Developer-Guide.md#L231-L245`).
+- Refresh sellado en el Keystore (`BIOMETRIC_STRONG|DEVICE_CREDENTIAL`); bloqueo en frío y tras 5 min en segundo plano.
+- La biometría abre un secreto, no es identidad (P-11 del Conocimiento).
+- Emisor de ensayo: Keycloak 26.7.5 en contenedor, realm `fc-demo`, cliente público `fc-demo-app`
+  (`Concepts/Framework-Concept/Demo/infra/keycloak/keycloak.sh#L13`); el realm trae usuarios de ensayo cuyas credenciales
+  no se transcriben aquí.
+- Propiedades de compilación del Shell: `FcCanal` (dev, beta o prod), `FcCanalUrl` (sólo HTTPS), `FcKeyId`,
+  `FcModoDeIngreso` (`Formulario` o `Navegador`), `FcOidcAutoridad` (vacía = sesión por dispositivo, sin cuenta),
+  `FcOidcClienteId`, `FcPantallasDeSesion` (`Contenido` o `Cascaron`), `FcReceptorUrl`; además `FcDestinos` fija los
+  destinos (`Concepts/Framework-Concept/Demo/src/FrameworkConcept.Shell/FrameworkConcept.Shell.csproj#L88-L107`).
+
+### §4.7 Compuerta del PR y `fw-ok` (P6, P8)
+
+- **Los seis pasos de P8 más el paso 0** (base del PR), idénticos en local y en CI: 0 base del PR · 1 build sin MAUI
+  con avisos como error · 2 `Core.Tests` ·
+  3 `Update.Tests` · 4 `Gate.Tests` · 5 publish + empaquetado del contenido · 6 APK android-arm64
+  (`Concepts/Framework-Concept/Demo/scripts/ci-local.sh#L2-L21`).
+- **`fw-ok`** es el único check requerido de `main`, agregador estricto: `skipped` y `cancelled` son rojo; la única
+  omisión legítima es la declarada (el PR no toca la demo); un PR desde un fork deja `alcance` en `skipped` y por eso
+  rojo (`.github/workflows/framework-concept-demo.yml#L190-L229`).
+- **Alcance sin `paths`**: el workflow siempre dispara y el job `alcance` decide si el PR toca `Demo/**` o el propio
+  workflow (`.github/workflows/framework-concept-demo.yml#L55-L84`); si toca `global.json` o `Directory.Build.props`
+  avisa que P6.8 exige prueba en dispositivo «manual: con registro».
+- Por qué un agregador: GitHub toma un job omitido como éxito en un check obligatorio
+  (`Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L1550-L1552`).
+
+### §4.8 Cuándo conviene y cuándo no (Conocimiento §1)
+
+| Conviene si… | No conviene si… |
+|---|---|
+| Pantallas y reglas cambian más rápido que una revisión de tienda | Lo que cambia seguido es nativo (cámara, sensores, permisos) |
+| Se usa donde la red falta o es cara y el dato no puede perderse | Exige arranque instantáneo (la demo mide 6,9–7,3 s contra 5 s) |
+| Hay un equipo que opere un canal firmado | App de consumo individual cuyo modelo de amenazas manda cerrar ante riesgo |
+| Las tiendas admiten el contenido descargado | Nadie custodiará las claves de firma |
+
+Alternativas: PWA, nativa pura o un SaaS de *live updates* (CodePush se retiró). Prioridad cuando chocan:
+seguridad > integridad del dato > disponibilidad > velocidad de arranque, marcada como **propuesta**
+(`Concepts/Framework-Concept/Conocimientos/Knowledge-App-Hibrida-OTA-Offline-First.md#L44-L93`).
+
+## §5 La demo y cómo se usa
+
+### §5.1 Proyectos
+
+| Proyecto | SDK / destino | Qué demuestra |
+|---|---|---|
+| `FrameworkConcept.Core` | `net10.0` | Dominio y reglas portados; contratos (puente, canal, encuestas); actualizador; red y sesión como funciones puras |
+| `FrameworkConcept.Shell` | MAUI, `net10.0-android` (+ `net10.0-ios` en macOS); Android mín. 24.0, iOS mín. 16.4 | Contenedor nativo: servidor de contenido local, puente, cofre de sesión, monitor de red, outbox, actualización |
+| `FrameworkConcept.Content` | `Sdk.BlazorWebAssembly`, sin AOT | Pantallas Razor (`Inicio`, `Localidades`, `Encuesta`), renderizador de encuestas, puente simulado para el navegador |
+| `FrameworkConcept.Tools` | Exe | CLI: `claves`, `empaquetar`, `publicar-definicion`, `firmar`, `retirar`, `firma-invalida`, `verificar`, `contrato`, `tpr` |
+| `FrameworkConcept.Receptor` | `Sdk.Web` | Doble del servidor: canal estático + `/respuestas`, token OIDC opcional |
+| `FrameworkConcept.Shell.Diseno` | `net10.0` | Regenerar `Shell/Data/Compilado/` (modelo EF precompilado, sin código dinámico en iOS) |
+| `Core.Tests` / `Update.Tests` / `Gate.Tests` | NUnit | Dominio y contrato / actualizador / compuerta (instantánea, definiciones, catálogo, sin AOT, semilla) |
+
+Destinos del Shell: `Concepts/Framework-Concept/Demo/src/FrameworkConcept.Shell/FrameworkConcept.Shell.csproj#L24-L28`;
+sin AOT: `Concepts/Framework-Concept/Demo/src/FrameworkConcept.Content/FrameworkConcept.Content.csproj#L18`; comandos de
+Tools: `Concepts/Framework-Concept/Demo/tools/FrameworkConcept.Tools/Program.cs#L10-L24`. Atributos `[Test]` +
+`[TestCase]` contados con `grep` en ed622b1: Core 216 (+1 `[TestCaseSource]`), Update 102, Gate 58 (+2
+`[TestCaseSource]`); son atributos, no casos ejecutados (la ficha daba 228/109/70 porque sumaba `[TestFixture]`). La
+última corrida fechada (2026-11-01) dio 220 / 102 / 56 + 2 omitidas (ver 13 §3.2).
+
+### §5.2 Cómo se compila (sin instalar nada en la máquina)
+
+Todo corre dentro del contenedor de compilación con `scripts/contenedor.sh` (imagen `fc-demo-build:<12 caracteres del
+sha256 del Dockerfile>`, volumen NuGet propio) (`Concepts/Framework-Concept/Demo/README.md#L28-L36`):
+
+```bash
+scripts/contenedor.sh dotnet build FrameworkConcept.Demo.SinMaui.slnf -c Release   # todo menos el Shell
+scripts/contenedor.sh dotnet test tests/FrameworkConcept.Core.Tests -c Release
+scripts/contenedor.sh dotnet build src/FrameworkConcept.Shell -c Debug -p:RuntimeIdentifier=android-arm64 -p:AndroidPackageFormat=apk
 ```
 
-**Libro** (`MAUI-Framework-Developer-Guide.md`, Prólogo, tabla 0.1):
+Compuerta local equivalente a la CI: `scripts/ci-local.sh` (`--hasta 4` para lo rápido; `FC_BASE_REF`, `FC_GATE_BASE`).
 
-| Parte | Capítulos |
-| --- | --- |
-| I. Fundamentos | 1 Fundamentos · 2 Marco de referencia |
-| II. Mecanismo | 3 OTA firmada con rollback · 4 Contenedor nativo y contrato del puente · 5 Base local y outbox · 6 Red y sesión del dispositivo |
-| III. Ingeniería | 7 Integración y versionado · 8 Estrategia de pruebas · 9 Seguridad del entorno y cuentas en la industria |
-| IV. Práctica | 10 La demo como caso de estudio y ejercicios · 11 Cohesión y mantenimiento de la guía |
-| V. Industria | 12 El framework en la industria |
-| Anexos | A Glosario · B Referencias `[Rn]` · C Folios y ensayos · D Mapa libro ↔ demo · E Marcas de estado · F Plantillas · G Diferencias con `Framework-APP.md` · H Historia de tramos y corrida fechada |
+### §5.3 Versiones fijadas
 
-| Perfil (tabla 0.1) | Ruta |
-| --- | --- |
-| Quien llega sin contexto | 1 → 2 → 10 |
-| Desarrollador del contenido | 1 → 4 → 5 → 8 |
-| Desarrollador del contenedor nativo | 1 → 3 → 4 → 6 → 9 |
-| Quien integra y publica | 1 → 7 → 8 → 3.10 |
-| Quien evalúa la arquitectura | 1 → 2 → 12 → 9 |
+| Pieza | Valor | Cita |
+|---|---|---|
+| SDK | 10.0.400, `rollForward: latestPatch` (sin `workloadVersion`) | `Concepts/Framework-Concept/Demo/global.json#L1-L6` |
+| MAUI | 10.0.20; avisos como error con `CI=true` | `Concepts/Framework-Concept/Demo/Directory.Build.props#L18-L26` |
+| Imagen local | `dotnet/sdk:10.0.400-noble` por digest; workload set 10.0.400.1; JDK 17 | `Concepts/Framework-Concept/Demo/contenedor/Dockerfile#L13` |
+| CI de PR | SDK y workload set **10.0.403**; JDK 21 de la imagen del runner | `.github/workflows/framework-concept-demo.yml#L37-L38` |
+| iOS | Xcode 26.0 (17A324), runtime iOS 26.0.1 (23A8464), iPhone 17 Pro, .NET 10.0.400, workloads por manifiesto | `Concepts/Framework-Concept/Demo/ci/receta/ios/versiones.env#L11-L34` |
 
-**Marcas de estado del libro** (Prólogo, tabla 0.2; Anexo E): **NO VERIFICADO**, **NO EJECUTADO**, **ESPECULACIÓN**,
-**HISTÓRICO (fecha)** y **VARIANTE NO FUSIONADA**. Las citas van al final de la oración: `[archivo:líneas]`,
-`[folio NNN]` (expediente privado, sin enlace), `[E0x]` (ensayos) y `[Rn]` (web, Anexo B). Los conteos de pruebas
-viven sólo en la corrida fechada del Anexo H.
+### §5.4 Cómo se corre: el guion único
 
-**Arranque rápido** (`README.md` §0):
-1. `Developer-Guide` §1 y §4.
-2. El ejercicio 1, compilar sin instalar nada.
-3. `Demo/README` para el teléfono.
-4. El libro para leer todo de corrido, o el Conocimiento para empezar un proyecto.
+`scripts/guion.sh <subcomando>`: `claves`, `build`, `test`, `publicar v1|v2|sin-listo`, `definicion`, `firmar`,
+`verificar`, `firma-invalida`, `retirar`, `semilla`, `tls`, `respuestas`, `servir`, `tunel`, `parar`, `apk`,
+`dispositivo`, `instalar`, `demo`, `tpr`, `humo`, `limpiar` (`Concepts/Framework-Concept/Demo/scripts/guion.sh#L584-L608`).
 
-## 5. Conceptos y decisiones clave
+Recorrido canónico v1 → v2 sin tienda (`Concepts/Framework-Concept/Demo/README.md#L81-L89`):
 
-| Concepto / decisión | Qué fija | Dónde |
-| --- | --- | --- |
-| Dos capas | El contenedor nativo cambia poco y va por tienda. El contenido web va OTA | `Developer-Guide.md` §4; Libro cap. 1 |
-| Activación con staging y rollback | La versión nueva baja a staging y se activa en el próximo arranque en frío. Si nunca confirma «Listo», se vuelve atrás | Libro cap. 3 (pasos 3–7 del recorrido); `01-…` |
-| Firma del canal | Índice con `keyId`, `emitido` y `expires`. Cada paquete lleva `sha256`. La clave pública de la demo está en `Demo/claves/publica-demo.pem` | `Demo/semilla/indice.json`; `01-…` |
-| Contenido sin pre-release | SemVer 2.0.0 sin sufijo; el empaquetador agrega `+<commit>`. La madurez la da el canal, no un sufijo (P7) | `Demo/versionado/contenido.json` |
-| Cuatro líneas de versión | Contenido, puente, contenedor (`ApplicationDisplayVersion` + `ApplicationVersion` monótono) y fase | `Demo/versionado/{contenido,puente,fase}.json`, `version-cascaron.props`; `06-…` |
-| Compatibilidad por puente | `puenteMayor` del índice contra el mayor del contrato. La instantánea de la compuerta exige que coincidan `puente.json`, `ContratoDelPuente.Version` y `contrato.json` (P3) | `Demo/versionado/puente.json`; `02-…` |
-| Offline-first | La base local es la fuente de verdad y los envíos salen por outbox. La política de acciones depende del estado de red | Libro caps. 5–6; `07-…` |
-| Sesión del dispositivo | OIDC + PKCE contra un emisor (Keycloak de ensayo). Sellado en Keystore o Keychain, desbloqueo con la seguridad del teléfono, equipos compartidos | `07-…`; `Demo/DISENO-RED-Y-AUTENTICACION.md`; Conocimiento §7 |
-| Base sin código dinámico | Modelo compilado y consultas precompiladas de EF Core (`--precompile-queries --nativeaot`), versionados. Se regeneran con cualquier cambio en `Data/` | `Demo/scripts/modelo-compilado.sh`; `Demo/README.md` §«La base del contenedor nativo sin código dinámico» |
-| Reglas de tienda | Rigen Apple 2.5.2, 4.7 y 4.7.2 y la regla de Google sobre código interpretado. La 4.7.2 afecta al puente | ADR-0001 §4; Libro y Conocimiento |
-| Índice único (P10) | `Developer-Guide.md` es el único índice de la guía en capítulos. La portada sólo remite | `README.md` §2 |
-| Término (ADR-0001) | En la prosa se dice «contenedor nativo», nunca «contenedor» solo. Se descartan «App Shell model», «contenido web remoto» y «sitio empaquetado» | ADR-0001 §2 |
-| Cifras de la demo | Son parámetros de la demo, no norma | Conocimiento §0 (`[Libro §1.4.2]`) |
+| Paso | Acción | Qué tiene que pasar |
+|---|---|---|
+| 1 | Abrir la app | Instala la semilla (contenido 1.0.0, definición v1) |
+| 2 | `parar`; tomar una encuesta | «Por enviar: 1» en el outbox |
+| 3 | `publicar v2`, `definicion v2`, `firmar`, `servir`; abrir en frío | Se sigue viendo 1.0.0; el outbox se envía; 1.1.0 queda en staging |
+| 4 | Abrir en frío | Se activa 1.1.0 (cabecera azul, «Novedades»); encuesta nueva con v2 |
+| 5 | `respuestas` | La respuesta v1 aceptada con `versionDefinicion: 1` (P13) |
+| 6 | `firma-invalida`; abrir en frío; `firmar` | `Rechazado FirmaInvalida`, sigue 1.1.0 |
+| 7 | `publicar sin-listo`, `firmar`; abrir en frío cuatro veces | 1.2.0 se activa sin `Listo`; en el cuarto arranque vuelve a 1.1.0 y queda fallida |
 
-## 6. La demo (`Demo/`)
+Sin dispositivo: `guion.sh humo` (el README dice 47 comprobaciones) y
+`src/FrameworkConcept.Content/Testing/probar-en-navegador.sh` (Playwright en contenedor; el README dice 40). Las dos
+cifras no se volvieron a contar (sin verificar).
 
-Inventario por carpeta (262 archivos):
+### §5.5 Ejercicios guiados y rojos provocados
 
-| Carpeta / archivo | Arch. | Qué es |
-| --- | ---: | --- |
-| `README.md` (541 l.) | 1 | Qué hace falta, cómo se compila, prueba y corre, el contenedor en iOS, qué hay en cada carpeta, dónde está cada decisión en el código, estado por tramos A1–A4 y medición del TPR |
-| `MAPA-CASO-BASE.md` (74 l.) | 1 | Mapa del caso base del que parte la demo |
-| `DISENO-RED-Y-AUTENTICACION.md` (726 l.) | 1 | Diseño de red y autenticación (incremento del folio 038) |
-| `src/FrameworkConcept.Shell/` | 81 | Contenedor nativo MAUI: `Actualizacion`, `Auth`, `Bridge`, `Catalogo`, `Data` (21, con `Compilado/`), `Hosting`, `Pages`, `Platforms`, `Red`, `Sync` |
-| `src/FrameworkConcept.Core/` | 55 | Núcleo compartido: `Application`, `Auth`, `Contracts` (con `contrato.json`), `Domain`, `Red`, `Update` |
-| `src/FrameworkConcept.Content/` | 32 | Contenido Blazor WASM: `Auth`, `Bridge`, `Pages`, `Red`, `Survey`, `Testing`, `declaracion-del-contenido.json` |
-| `tests/FrameworkConcept.{Core,Gate,Update}.Tests/` | 14 + 14 + 9 | Núcleo y dominio, compuerta (instantánea del contrato, definiciones, catálogo) y actualizador |
-| `tools/FrameworkConcept.Tools/` | 11 | Claves, empaquetar, indexar, firmar, verificar, retirar, publicar definiciones, leer TPR |
-| `tools/FrameworkConcept.Receptor/` | 8 | Doble del servidor: canal estático, recepción y validación de respuestas, autenticación |
-| `tools/FrameworkConcept.Shell.Diseno/` | 2 | Proyecto de diseño para `dotnet ef` (el contenedor es MAUI) |
-| `semilla/` | 4 | `indice.json` + `.sig` (canal `dev`, contenido `1.0.0+dc96101`, emitido 2026-11-02, vence 2026-12-02), `paquetes/contenido-1.0.0.zip`, definición v1 |
-| `definiciones/encuesta-movilidad/` | 3 | `esquema.json`, `v1.json`, `v2.json` |
-| `claves/publica-demo.pem` | 1 | Clave **pública** de la demo |
-| `etapas/` | 4 | `README.md` y tres parches de rojo: `M-13-codigo-postal-cinco-digitos` (`Core.Tests`), `aviso-promovido-a-error` (CS0219 con `CI=true`), `error-de-compilacion-en-el-cascaron` (CS0029 en el APK) |
-| `scripts/` | 6 | `contenedor.sh`, `imagen.sh` (imagen por huella de la receta), `guion.sh` (recorrido / `humo`), `ci-local.sh` (compuerta local), `modelo-compilado.sh`, `humo-ios.sh` (humo en el simulador) |
-| `ci/receta/ios/` | 2 | `versiones.env` (Xcode, runtime, SDK y workloads fijos), `verificar.sh` |
-| `infra/keycloak/` | 2 | `keycloak.sh`, `realm-fc-demo.json`: emisor OIDC de ensayo |
-| `contenedor/Dockerfile` | 1 | Imagen de compilación |
-| `versionado/` | 4 | `contenido.json` 1.0.0, `puente.json` 1.3.0, `fase.json` «diseño», `version-cascaron.props` 1.0.0 / 1 |
-| Raíz | 6 | `FrameworkConcept.Demo.sln`, `FrameworkConcept.Demo.SinMaui.slnf`, `global.json` (SDK 10.0.400, `latestPatch`), `Directory.Build.props`, `.config/dotnet-tools.json` (`dotnet-ef` local), `.gitignore` |
+Los diez ejercicios de `Developer-Guide` §6 (1–5 sin dispositivo; 3–6 conviene hacerlos en una copia):
 
-**Estado por plataforma** (`Developer-Guide.md` §9 y `Demo/README.md`):
+| Ej. | Qué se practica | Ej. | Qué se practica |
+|---|---|---|---|
+| 1 | Compilar sin instalar nada | 6 | Publicar, firmar y romper la firma |
+| 2 | La compuerta en verde | 7 | Encuesta corregida sin subir la versión (rojo esperado) |
+| 3 | Un PR que rompe una regla (M-13) | 8 | El contenido en un navegador |
+| 4 | Un aviso que se vuelve error | 9 | Recorrido v1 → v2 en un dispositivo |
+| 5 | El receptor sin teléfono | 10 | Red y cuenta |
 
-| Plataforma | Estado |
-| --- | --- |
-| Emulador Android 13 x86_64, WebView 155 | Recorridos completos de E02 y E03 |
-| Teléfono de medida (moto g42) | Sólo E01, un intento de E02 y el TPR con APK Release (folio 049). Sin recorrido completo |
+Fuente: `Concepts/Framework-Concept/Developer-Guide.md#L255-L486`. Rojos provocados (tabla completa en
+`Concepts/Framework-Concept/Developer-Guide.md#L487-L500`):
+
+| Parche o cambio | Suite | Resultado esperado |
+|---|---|---|
+| `etapas/M-13-codigo-postal-cinco-digitos.patch` | `Core.Tests` | 6 fallas, `rc=1` |
+| `etapas/aviso-promovido-a-error.patch` | Build con `CI=true` | CS0219 |
+| `etapas/error-de-compilacion-en-el-cascaron.patch` | APK (paso 6) | CS0029 en `App.cs` |
+| Contrato cambiado sin subir el puente / pregunta editada sin subir `version` / capacidad sin permiso / AOT / `navigator.geolocation` / `CI=true` sin base | `Gate.Tests` | r01, r07, r12, r16, r17, r18 |
+| Clave revocada, anti-rollback, marca pendiente | `Update.Tests` | Cada caso en rojo (E02, fuera del repo) |
+
+Los parches se aplican con `patch -p1 <` y se deshacen con `patch -R -p1`
+(`Concepts/Framework-Concept/Demo/etapas/README.md#L1-L16`).
+
+### §5.6 Workflows
+
+| Workflow | Disparo | Runner | Jobs / bloques | Rol |
+|---|---|---|---|---|
+| `framework-concept-demo.yml` | `pull_request`, `workflow_dispatch` (sin `paths`) | `ubuntu-latest` | `alcance` → `compuerta` (pasos 0–5) → `apk` (paso 6) → `fw-ok` | Compuerta obligatoria; `permissions: contents: read`, sin secretos, guarda de mismo repo |
+| `framework-concept-ios.yml` | `push` a `main` con `paths` sobre `Demo/**` y el propio workflow (excluye `**.md`), `workflow_dispatch` | `macos-15`, 120 min | RECETA → XCODE (.xip con SHA-256 y caché) → SIMULADOR → DOTNET → WORKLOADS → verificar receta → MANIFIESTO → BUILD Release `iossimulator-arm64` → HUMO (marca «FC-MARCA primer-render») → evidencia | Entrega, **no** forma parte de `fw-ok` |
+
+Fuentes: `.github/workflows/framework-concept-demo.yml#L1-L23` y `.github/workflows/framework-concept-ios.yml#L1-L47`.
+Paso a runners de GitHub, en dos tiempos (`git log` en ed622b1): iOS a `macos-15` el 2026-11-18 por decisión del PO
+(574c1ee, PR #79) y la compuerta a `ubuntu-latest` el 2026-12-09 (27a1ae9 y 16a320f, PR #82, el merge de ed622b1),
+con SDK y workload set 10.0.403 fijados en el workflow. Justificación (repo público: minutos gratis, y GitHub
+desaconseja runners propios en repos públicos): `.github/workflows/framework-concept-ios.yml#L12-L18` y
+`.github/workflows/framework-concept-demo.yml#L7-L8`. El .xip de Xcode se baja de un tercero y se fija por SHA-256 y
+caché; la imagen `macos-15` no es fija y el manifiesto la registra (`.github/workflows/framework-concept-ios.yml#L27-L35`).
+
+### §5.7 Plataformas verificadas
+
+| Plataforma | Estado en la demo (ed622b1) |
+|---|---|
+| Emulador Android 13 x86_64, WebView 155 | Recorridos completos de E02 (v1→v2) y E03 (red y cuenta) |
+| Teléfono de medida (moto g42) | Contenido servido (E01), TPR Release y login por formulario; sin recorrido completo |
 | Android con WebView 83 | El runtime de Blazor .NET 10 no arranca (E01) |
-| Simulador iOS 26 (Face ID simulado) | **Verificado** según `Demo/README.md` §«El contenedor nativo en iOS»: arranque, puente, login por formulario y por navegador (`ASWebAuthenticationSession`), Keychain, bloqueo y desbloqueo, con red y sin red. Queda **NO VERIFICADO** lo que corre en un teléfono: Secure Enclave, biometría real, firma con perfil |
+| Simulador iOS 26 | Verificado: arranque con TPR, contenido local, puente, login por formulario y navegador, Keychain; TPR 1,6–1,7 s en frío sin intérprete (`Concepts/Framework-Concept/Demo/README.md#L209`) |
+| iPhone real, Secure Enclave | NO VERIFICADO |
 
-**TPR** (Libro, Anexo H.3):
+Fuentes: `Concepts/Framework-Concept/Developer-Guide.md#L516-L524` (Android) y `Concepts/Framework-Concept/Demo/README.md#L112-L120` (iOS).
 
-| Variante | TPR en régimen | Estado |
-| --- | --- | --- |
-| Original, con la semilla en el camino crítico | ~8,2 s | Histórico |
-| `main` desde 2026-10-29 | 6,9–7,3 s (9,2 s en la primera corrida) | Fusionada |
-| E04 V1 | 4,8–5,2 s | Variante no fusionada (folio 052) |
-| E04 V1S | 4,9–5,6 s | Variante no fusionada (folio 053) |
+## §6 Relaciones con otros índices
 
-El umbral de ≤ 5 s en el teléfono **no está alcanzado en `main`**.
+| Tema | Dónde |
+|---|---|
+| Modelo de ramas y GitHub Actions en general | ver 08 |
+| Los demás workflows del repo (`docs-guard`, `docs-enlaces-semanal`, `mini-demo-movilidad`) | ver 12 |
+| Organización de soluciones .NET (Domain/Application del Core portado) | ver 03 |
+| Arquitectura .NET y el laboratorio de referencia | ver 05 |
+| Pruebas E2E (el caso base viene de Lab-E2E.WebBlazor; Playwright) | ver 07 |
+| Expedientes, mesas evaluadoras, SDD y Conocimientos como formato | ver 10 |
+| Seguridad (OIDC, PKCE, almacenamiento de secretos) y UX del flujo de actualización | ver 11 |
+| Metodología de entorno (contenedor de compilación, versiones fijas) | ver 06 |
+| Frontmatter, `doc_id`, niveles de autoridad, marcas NO VERIFICADO, glosario entre guías | ver 14 |
+| Mapa del repo y prioridades entre dominios | ver 00 |
 
-## 7. CI: los dos workflows
+## §7 Hallazgos del dominio
 
-| Workflow | Disparo | Runner | Jobs | Rol |
-| --- | --- | --- | --- | --- |
-| `.github/workflows/framework-concept-demo.yml` | `pull_request` y `workflow_dispatch`, **sin `paths`** (P6.2) | `[self-hosted, ci-hdcm]` con guarda de mismo repositorio (P6.4) | `alcance` (¿el PR toca la demo?) → `compuerta` (0 base del PR, 1 build sin MAUI con avisos como error, 2 `Core.Tests`, 3 `Update.Tests`, 4 `Gate.Tests`, 5 publish y empaquetado) + `apk` (6 APK android-arm64) → `fw-ok` | **Compuerta**: `fw-ok` es el único check requerido. Si `alcance` dice que el PR no toca la demo, da verde por omisión declarada |
-| `.github/workflows/framework-concept-ios.yml` | `push` a `main` con `paths` en `Demo/**` y el propio YAML, excepto `**.md`; `workflow_dispatch` con input `runner` (`m4dev` por defecto, o `github`) | El job `elegir` (`ubuntu-latest`) calcula `runs-on`. En `push` usa `vars.FC_IOS_RUNNER` y, si falta, `github` (macos-15) | `elegir` → `ios-simulador`: build Release `iossimulator-arm64` con firma ad hoc, instalación, apertura, espera de la marca `FC-MARCA primer-render` y artefactos (.app, bitácora, captura, video, TPR, manifiesto de herramientas) | **Entrega**, no compuerta. Nunca se dispara con `pull_request`, porque el runner propio es una VM efímera JIT. La cadena de herramientas es fija según `ci/receta/ios/versiones.env`, y el Xcode lleva SHA-256 fijado y caché |
+### §7.1 La guía original describe una CI que ya no existe
 
-La etiqueta `ci-hdcm` reemplazó a `i7infra-dev` (commit `9865b23`, «ci: etiqueta genérica del runner propio»).
+`Developer-Guide.md`, `00-Marco.md`, `03-…`, `04-…`, `06-…` y `99-Anexos.md` dicen que la compuerta
+corre en un runner propio `[self-hosted, …]` (por ejemplo `Concepts/Framework-Concept/Developer-Guide.md#L247-L253`,
+`Concepts/Framework-Concept/06-Procedimientos-PR-Integracion-Versionado.md#L100`,
+`Concepts/Framework-Concept/99-Anexos.md#L57`), pero en ed622b1 los cuatro jobs usan `ubuntu-latest`
+(`.github/workflows/framework-concept-demo.yml#L44`). Comprobado con `grep -n 'self-hosted\|runner propio'` sobre los
+`.md` del dominio: 11 menciones en 6 archivos (también `03-Integracion-Y-Versionado.md`); el libro y el Conocimiento no lo nombran. Además, el mensaje de `fw-ok`
+citado por `06` («no corre en el runner propio», «workflow, L182–L185»,
+`Concepts/Framework-Concept/06-Procedimientos-PR-Integracion-Versionado.md#L57`) ya no está en esas líneas ni con ese
+texto: hoy está en `.github/workflows/framework-concept-demo.yml#L207-L210`; la tabla de decisión de `fw-ok` de `06`
+dice derivar de «L171–L204» (`Concepts/Framework-Concept/06-Procedimientos-PR-Integracion-Versionado.md#L119`), pero el
+agregador está hoy en L190–L229 (la tabla en sí sigue siendo correcta). El libro cita `fw-ok` en
+`framework-concept-demo.yml:166-170` (`Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L1554-L1559`),
+pero el job empieza en la línea 190.
 
-## 8. Procedencia y relaciones
+### §7.2 Citas por número de línea que se corrieron
 
-- **Expediente**: la guía y la demo salen del expediente 0001 de Framework Concept, en el repositorio de documentación
-  hermano: `Lab-Documentos.Documentacion/PROMPTs/Concepts/01-Framework-Concept/OUTPUTs/Expedientes/0001-Framework-Concept-Maui-Autoactualizable/`.
-  - Folios citados desde la guía: 001, 004–007, 021, 023, 035–038, 042, 047, 049, 050 y 052–054. El 054 es un
-    dictamen de UX sobre arranque, actualización y sin conexión.
-  - Ensayos citados: `OUTPUTs/Ensayos/E01`–`E03` (E04 lo citan el libro y el Anexo H).
-  - El libro aclara que el expediente es **privado** y lo cita sin enlace (Prólogo).
-- **Terminología**: la mesa del 2026-11-01 que originó ADR-0001 está en
-  `Lab-Documentos.Documentacion/PROMPTs/Guides/16-IA-Layer/OUTPUTs/Bitacoras/Prompt-02/Terminologia/` (ADR-0001 §1), y se
-  aprobó 5/5. Es la relación con la guía de IA Layer (ver el índice de `Guides/IA` de esta ia-db).
-- **DocsAsCode**: el expediente 0003 de DocsAsCode tiene dos evidencias selladas que copian «cascarón» de
-  `01-Actualizacion-Sin-Tienda.md:235` (ADR-0001 §3). Por eso esa línea no se toca.
-- **Otras referencias del repo**: `.github/pull_request_template.md` (1 mención en texto a `Concepts/Framework-Concept/Demo/**`)
-  y `framework-concept-demo.yml` (3 menciones a rutas de la carpeta). El libro cita el YAML por líneas 7 veces
-  (p. ej. `framework-concept-demo.yml:166-170`, `:41-205`).
-- **Workflow de referencia**: el de iOS se basa en el CD de iOS de `Ejemplo_Maui_Hibrida`, según su cabecera
-  (repo externo, sin verificar).
+La guía original fija fragmentos «por número de línea» y ADR-0001 la congeló por eso
+(`Concepts/Framework-Concept/Decisiones/ADR-0001-Contenedor-Nativo.md#L64-L66`), pero el código sí cambió. Comprobado con
+`grep -n`:
 
-## 9. Estado y vigencia
+| Cita en la guía | Dice | En ed622b1 |
+|---|---|---|
+| `Developer-Guide` §5, función `arrancar` de `guion.sh` L329–L344 | — | `arrancar()` empieza en L334 |
+| `Developer-Guide` §6, `limpiar` en `guion.sh` L540–L544 | — | `cmd_limpiar()` está en L575 |
 
-| Pieza | Estado | Nota |
-| --- | --- | --- |
-| Capítulos 00–08, 99, `Developer-Guide.md` | `borrador`, `last_review` 2026-10-26 | **Congelados por diseño**: el libro los cita por número de línea (ADR-0001 §3). Siguen diciendo «cascarón» |
-| Libro | `borrador`, 2026-11-01, reedición 04 | Es el texto más completo y actual. Recoge folios hasta el 054 y E04 |
-| Conocimiento | v1.0 Vigente, 2026-11-01 | `Compatible-con` el libro, edición 2026-11-01 |
-| ADR-0001 | vigente, 2026-11-02 | El renombre de la prosa ya está aplicado: «cascarón» queda en 1–3 apariciones por archivo en `Demo/README.md`, `DISENO-…`, el libro y el Conocimiento (primera mención o cita). «App Shell model» ya no figura fuera del ADR |
-| `Framework-APP.md` | Documento de origen | Fuera del conjunto. El Anexo G del libro lista las diferencias |
-| Semilla | `1.0.0+dc96101` | Regenerada en `820541c`. El índice vence el 2026-12-02: después, la verificación de `expires` rechazaría la semilla (sin verificar el comportamiento exacto) |
-| Duplicación | — | Capítulos ↔ libro es una duplicación **deliberada**: el libro es la consolidación y los capítulos quedan como fuente citada |
+Cita de la guía: `Concepts/Framework-Concept/Developer-Guide.md#L186-L188`. En cambio, la cita de `99-Anexos` §6 y
+`08` §6 a `CofreDeSesion.cs` L128 **sigue en su lugar**: L128 todavía dice «Una huella nueva invalida la clave
+(borrador §4)» (`Concepts/Framework-Concept/Demo/src/FrameworkConcept.Shell/Auth/CofreDeSesion.cs#L128`, con la misma
+idea en L15 y L85–L87), y la contradicción con el apartamiento H-1 (medido: con PIN o patrón, enrolar otra huella no
+invalida la clave) sigue **sin resolver** (`Concepts/Framework-Concept/08-Cohesion-Global.md#L114`).
 
-## 10. Hallazgos
+### §7.3 Estado congelado frente a la demo actual
 
-| Tipo | Ruta | Evidencia |
-| --- | --- | --- |
-| Enlaces absolutos del workspace | 12 `.md` de la carpeta | 179 enlaces con la forma `](/LAB/Lab-Documentos/…)`. Resuelven en el workspace local, **no en GitHub**. Los que apuntan a `Lab-Documentos.Documentacion/…` llevan además a otro repositorio (privado según el libro) |
-| Doble segmento en la ruta | `README.md` y otros | Los enlaces usan `/LAB/Lab-Documentos/Lab-Documentos/Concepts/…`, con la carpeta del workspace más la del repo |
-| Estado de iOS contradictorio | `Developer-Guide.md` §9 vs `Demo/README.md` §«El contenedor nativo en iOS» | El índice dice «iOS: diseño sin ensayo, NO VERIFICADO — sin Mac ni cuenta de Apple Developer». La demo y `framework-concept-ios.yml` lo dan por verificado en el simulador. Es efecto del congelamiento del ADR: manda el libro o la demo |
-| Plan A5 desactualizado | `Developer-Guide.md` §9; `06-…` l. 42 | Dicen «A5 entrega por PR y protección de `main`, pendiente» al 2026-10-26. Hoy `fw-ok` corre en el runner propio (sin verificar el estado de la protección de rama) |
-| Versión del puente | Libro, Anexo H.2 vs `Demo/versionado/puente.json` | El Anexo H.2 dice 1.2.0 (corrida del 2026-11-01, marcada como fechada). Hoy `puente.json` y `contrato.json` dicen **1.3.0** |
-| Enlace roto | `Framework-APP.md` l. 4 | `Cascaron-Aplicacion-Maui.md` no existe. Es el insumo fuera del conjunto y no se corrige |
-| Sin frontmatter | `Conocimientos/*.md`, `Framework-APP.md` | El Conocimiento usa el encabezado propio de los conocimientos, no `doc_id`. `Conocimientos/README.md` no tiene ninguno de los dos |
-| `doc_type` raro | `Decisiones/ADR-0001-…` | `doc_type: proceso` para un ADR, mientras su README es `indice` |
-| Nombres heredados | `02-Cascaron-…`, `PuenteDelCascaron`, `ContextoDelCascaron.cs`, `version-cascaron.props`, `FrameworkConcept.Shell` | Se conservan a propósito (ADR-0001 §3). Existe el riesgo de confundir `FrameworkConcept.Shell` con `Microsoft.Maui.Controls.Shell` (§5 del ADR) |
-| Nombre de etiqueta | `framework-concept-demo.yml` | `ci-hdcm` reemplazó a `i7infra-dev`. La ia-db v1.x lo registraba con la etiqueta vieja |
-| Hostnames en prosa | `Demo/README.md` (emulador `fc-android-emu-hpdev`, «por Tailscale»), cabecera del YAML iOS (`m4dev`) | El corpus nombra las máquinas del entorno. No es una fuga de credenciales, pero sí un detalle local en un repo público |
-| Fuera de la compuerta documental | Toda la carpeta | No está bajo un `corpus_id`, así que `docs-guard` la trata como heredada (sin verificar en `34929f2`) |
+| Tema | Guía original (2026-10-26) | Demo / libro (ed622b1) |
+|---|---|---|
+| iOS | «sólo diseño», NO VERIFICADO, sin Mac (`Concepts/Framework-Concept/Developer-Guide.md#L523`) | Verificado en el simulador de iOS 26 y con workflow propio (`Concepts/Framework-Concept/Demo/README.md#L112-L120`) |
+| Versión del puente | 1.0.0 → 1.1.0 → 1.2.0 (`Concepts/Framework-Concept/Developer-Guide.md#L228-L229`); `DISENO-RED-Y-AUTENTICACION.md` titula su §6 «1.1.0 (1.2.0 …)» (`Concepts/Framework-Concept/Demo/DISENO-RED-Y-AUTENTICACION.md#L449`), aunque su tabla de estado ya dice 1.3.0 (L8); el libro mezcla 1.2.0 (Anexo H.2) y 1.3.0 (`Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L1625`) | 1.3.0 en código, `puente.json` y README |
+| `Demo/` sin commit | «todavía no tiene commit» (`Concepts/Framework-Concept/Developer-Guide.md#L530-L531`) | Entró en el mismo commit que la guía (9936d6a, 2026-10-26) |
+| Proyectos | «Ocho proyectos» (`Concepts/Framework-Concept/Developer-Guide.md#L201-L204`): la lista omite `Shell.Diseno` | La `.sln` tiene 9; el `.slnf` sin MAUI tiene 8 (todos menos el Shell) |
+| Plan A5 (entrega por PR y protección de `main`) | «pendiente» (`Concepts/Framework-Concept/Developer-Guide.md#L526-L527`) | La misma guía dice que `main` ya exige `fw-ok` (API, 2026-10-29) y que falta sólo ver un PR en rojo sin poder fusionarse (`Concepts/Framework-Concept/Developer-Guide.md#L509`) |
 
-## 11. Para preguntas X → leé Y
+Es coherente con la decisión de no tocar los capítulos fuente, pero un lector que entra por el único índice
+(`Developer-Guide.md`) recibe el estado viejo; el libro es la versión al día. Para el detalle técnico, preferir libro y
+demo.
 
-| Necesitás saber… | Leé (bajo `Concepts/Framework-Concept/`) |
-| --- | --- |
-| La idea completa en una página | `Developer-Guide.md` §4; Libro cap. 1 |
-| Todo de corrido y actualizado | `MAUI-Framework-Developer-Guide.md` (ruta por perfil en la tabla 0.1) |
-| Cómo se actualiza sin tienda y cómo se vuelve atrás | Libro cap. 3; `01-Actualizacion-Sin-Tienda.md` |
-| Qué expone el contenedor nativo y cómo se decide la compatibilidad | Libro cap. 4; `02-Cascaron-Puente-Y-Capacidades.md` |
-| Trabajo sin red, base local y outbox | Libro cap. 5; Conocimiento §6 |
-| Sesión, OIDC y desbloqueo | Libro cap. 6; `07-Red-Y-Autenticacion.md`; `Demo/DISENO-RED-Y-AUTENTICACION.md` |
-| Ramas, `fw-ok` y versiones | `06-Procedimientos-PR-Integracion-Versionado.md`; Libro cap. 7; `Demo/versionado/` |
-| Qué se prueba y los rojos provocados | Libro cap. 8; `Demo/etapas/README.md`; `Developer-Guide.md` §7 |
-| Compilar y correr la demo (Android o iOS) | `Demo/README.md`; `Developer-Guide.md` §6 ejercicios 1–2; `Demo/ci/receta/ios/versiones.env` |
-| Arrancar un proyecto nuevo con estos principios | `Conocimientos/Knowledge-App-Hibrida-OTA-Offline-First.md` §11 (checklist) |
-| Por qué «contenedor nativo» y no «cascarón» | `Decisiones/ADR-0001-Contenedor-Nativo.md` |
-| Comparación con Capacitor, Expo y la industria | Libro caps. 9 y 12 |
-| TPR y cifras medidas | Libro Anexo H; `Demo/README.md` §«Medición del TPR» |
-| Qué quedó pendiente | `99-Anexos.md` §6; `Developer-Guide.md` §8; Libro Anexo E |
+### §7.4 Inconsistencias de cadena de herramientas
 
-## 12. Fuentes
+- SDK y workload: imagen local y receta iOS con 10.0.400 / 10.0.400.1; CI de PR con 10.0.403
+  (`.github/workflows/framework-concept-demo.yml#L37-L38`); `global.json` lo admite por `latestPatch`.
+- JDK 17 en la imagen local (`Concepts/Framework-Concept/Demo/README.md#L14`) contra JDK 21 en la CI
+  (`.github/workflows/framework-concept-demo.yml#L174-L181`).
+- El Dockerfile dice que el workload set es «el mismo número que workloadVersion de global.json»
+  (`Concepts/Framework-Concept/Demo/contenedor/Dockerfile#L51-L52`), pero `global.json` no tiene `workloadVersion`
+  (`Concepts/Framework-Concept/Demo/global.json#L1-L6`); el workflow sí lo aclara (`.github/workflows/framework-concept-demo.yml#L12-L15`).
 
-Todas las rutas son relativas a `Lab-Documentos/`:
+### §7.5 Vocabulario en transición (deliberado)
 
-- `Concepts/Framework-Concept/README.md`, `Developer-Guide.md`, `00-Marco.md` … `08-Cohesion-Global.md`, `99-Anexos.md`
-- `Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md` (Prólogo, tablas 0.1 y 0.2; Anexo H)
-- `Concepts/Framework-Concept/Decisiones/README.md`, `Decisiones/ADR-0001-Contenedor-Nativo.md`
-- `Concepts/Framework-Concept/Conocimientos/README.md`, `Conocimientos/Knowledge-App-Hibrida-OTA-Offline-First.md`
-- `Concepts/Framework-Concept/Framework-APP.md`
-- `Concepts/Framework-Concept/Demo/README.md`, `Demo/etapas/README.md`, `Demo/semilla/indice.json`, `Demo/versionado/*`,
-  `Demo/scripts/humo-ios.sh`, `Demo/scripts/modelo-compilado.sh`, `Demo/src/FrameworkConcept.Core/Contracts/contrato.json`
-- `.github/workflows/framework-concept-demo.yml`, `.github/workflows/framework-concept-ios.yml`
-- Historia: `git log` de la carpeta (`9865b23`, `a9c1db6`, `820541c`, `dc96101`, `3727717`)
+«Cascarón» sigue en prosa: 14 menciones en `Developer-Guide.md`, 10 en `99-Anexos.md` (sin «contenedor nativo»), y
+también en el libro (35, frente a 112 de «contenedor nativo»), aunque ADR-0001 incluye el libro en el alcance del
+renombre; el ADR difiere el renombre de prosa a un PR aparte
+(`Concepts/Framework-Concept/Decisiones/ADR-0001-Contenedor-Nativo.md#L74-L76`). Conteo con `grep -ci`, sin separar
+prosa de nombres de archivo e identificadores (que el ADR excluye), así que el resto en el libro puede ser legítimo
+(sin verificar caso por caso). «App Shell model» (el falso amigo que el ADR manda quitar) ya no está en `README.md`,
+el libro ni `99-Anexos.md`; sólo queda en el propio ADR, que lo descarta
+(`Concepts/Framework-Concept/Decisiones/ADR-0001-Contenedor-Nativo.md#L41`).
 
-Vigente al **2026-11-16**, fuente `main` `34929f2`.
+### §7.6 Otros hallazgos medidos
+
+- **Enlace roto en el borrador**: `Framework-APP.md` enlaza `Cascaron-Aplicacion-Maui.md`, que no existe en la carpeta
+  (comprobado con `ls` en la copia) (`Concepts/Framework-Concept/Framework-APP.md#L3-L4`); el propio anexo lo declara
+  (apartamiento X-1). Su título dice «Blazor Hybrid», justo lo que ADR-0001 dice que el modelo **no** es. Además nombra
+  un repositorio privado, decisión declarada del PO (`Concepts/Framework-Concept/99-Anexos.md#L218`); el índice no lo
+  reproduce.
+- **Enlaces desde la raíz del espacio de trabajo** (`](/LAB/…`): 222 enlaces en los 12 `.md` de la guía original y la
+  portada (78 de ellos a `Lab-Documentos.Documentacion`, otro repositorio); conteo con `grep -o` en ed622b1. Decisión
+  declarada (X-4) frente a la obligación de rutas relativas (`Concepts/Framework-Concept/99-Anexos.md#L243`); en la
+  vista web del repo público esos enlaces no resuelven. El libro, el Conocimiento y el ADR usan rutas relativas.
+- **Nombres de máquinas del entorno en un repo público**: la guía original nombra el runner propio y el emulador del
+  laboratorio, y `Demo/` (README, `DISENO-…`, `guion.sh`, `keycloak.sh`) nombra máquinas y la red privada (13 líneas
+  en `Demo/`, por `grep`); el índice no los reproduce. `99-Anexos` justificaba dejarlos porque «están en el workflow
+  publicado» (`Concepts/Framework-Concept/99-Anexos.md#L231-L232`), algo que dejó de ser cierto con 27a1ae9.
+- **Duplicado exacto**: `Demo/definiciones/encuesta-movilidad/v1.json` y `Demo/semilla/definiciones/encuesta-movilidad/v1.json`
+  (167 líneas cada uno; idénticos según `cmp` en ed622b1); esperable porque la semilla se genera pero queda versionada.
+- **Encabezados fuera del esquema**: `Framework-APP.md` y `Conocimientos/README.md` no tienen frontmatter; el
+  Conocimiento usa el encabezado propio de los Conocimientos (Alias, Naturaleza, Versión, Estado); el ADR declara
+  `doc_type: proceso` (`Concepts/Framework-Concept/Decisiones/ADR-0001-Contenedor-Nativo.md#L3`). El esquema, ver 14.
+- **Dos `CofreDeSesion.cs`** en el mismo namespace: `Shell/Auth/` (197 l.) y `Shell/Platforms/iOS/Auth/` (360 l.);
+  se compila uno u otro según la plataforma.
+- **README de la demo a medio actualizar**: la intro habla de «una app Android» (`Concepts/Framework-Concept/Demo/README.md#L3`)
+  y la tabla de carpetas describe el Shell como «app MAUI para Android»
+  (`Concepts/Framework-Concept/Demo/README.md#L216`), aunque compila también para iOS; la tabla no lista `ci/`.
+- **Pruebas fuera de la CI**: `guion.sh humo` y `probar-en-navegador.sh` no son pasos de `fw-ok`; la CI de iOS no corre
+  las suites NUnit.
+- **Pendientes de la guía con estado viejo**: `99-Anexos` §6 todavía lista «registro en la ia-db… pendiente» y
+  «`Demo/` no tiene commit» (`Concepts/Framework-Concept/99-Anexos.md#L215-L216`).
+
+## §8 Para la pregunta X, leé la fuente Y
+
+| Pregunta | Fuente |
+|---|---|
+| ¿Qué es esto y por dónde empiezo? | `Concepts/Framework-Concept/README.md#L22-L31` y `Concepts/Framework-Concept/Developer-Guide.md#L123-L181` |
+| ¿Por qué las tiendas permiten bajar contenido y qué no está verificado (`.wasm`)? | `Concepts/Framework-Concept/01-Actualizacion-Sin-Tienda.md#L68-L101`; libro cap. 12 |
+| ¿Cómo funciona el canal firmado, staging y rollback? | Libro cap. 3 (`Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L575-L839`); `Demo/src/FrameworkConcept.Core/Update/Actualizador.cs` |
+| ¿Cómo agrego una operación al puente sin romper el contrato? | Libro cap. 4 (`Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L840-L1098`); `Demo/src/FrameworkConcept.Core/Contracts/contrato.json` |
+| ¿Cómo trabaja sin red (outbox, base local)? | Libro cap. 5 (`Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L1099-L1294`) |
+| ¿Cómo es el login, el desbloqueo y la política según la red? | Libro cap. 6 (`Concepts/Framework-Concept/MAUI-Framework-Developer-Guide.md#L1295-L1513`); `Concepts/Framework-Concept/Demo/DISENO-RED-Y-AUTENTICACION.md#L137-L427` |
+| ¿Qué versión subo con cada cambio? | `Concepts/Framework-Concept/06-Procedimientos-PR-Integracion-Versionado.md#L276-L300` |
+| ¿Cuándo sale `fw-ok` en verde o en rojo? | `.github/workflows/framework-concept-demo.yml#L190-L229`; `Concepts/Framework-Concept/06-Procedimientos-PR-Integracion-Versionado.md#L109-L120` |
+| ¿Cómo compilo y corro la demo? | `Concepts/Framework-Concept/Demo/README.md#L10-L111` |
+| ¿Cómo provoco un rojo para practicar? | `Concepts/Framework-Concept/Demo/etapas/README.md#L1-L16`; `Concepts/Framework-Concept/Developer-Guide.md#L316-L340` |
+| ¿Cómo se construye para iOS y qué está verificado? | `Concepts/Framework-Concept/Demo/README.md#L112-L210`; `.github/workflows/framework-concept-ios.yml#L1-L35` |
+| ¿Cuánto tarda en arrancar y por qué no cumple? | `Concepts/Framework-Concept/Demo/README.md#L505-L541`; libro Anexo H.3 |
+| ¿Conviene esta arquitectura para mi proyecto? | `Concepts/Framework-Concept/Conocimientos/Knowledge-App-Hibrida-OTA-Offline-First.md#L44-L93` y su checklist (`Concepts/Framework-Concept/Conocimientos/Knowledge-App-Hibrida-OTA-Offline-First.md#L337-L355`) |
+| ¿Qué quedó sin verificar y qué limitaciones siguen abiertas? | `Concepts/Framework-Concept/99-Anexos.md#L193-L220`; `Concepts/Framework-Concept/Developer-Guide.md#L502-L514`; libro Anexo E |
+| ¿De dónde sale cada archivo del dominio portado? | `Concepts/Framework-Concept/Demo/MAPA-CASO-BASE.md#L1-L74` |
+| ¿Por qué «contenedor nativo» y no «cascarón»? | `Concepts/Framework-Concept/Decisiones/ADR-0001-Contenedor-Nativo.md#L19-L52` |
+| ¿Qué pedía originalmente el PO? | `Concepts/Framework-Concept/Framework-APP.md` (fuera del conjunto); diferencias en el libro, Anexo G |
+| ¿Qué contradicciones se resolvieron y cuáles siguen abiertas? | `Concepts/Framework-Concept/08-Cohesion-Global.md#L103-L116` |
+
+## Fuentes
+
+`Concepts/Framework-Concept/**`, `.github/workflows/framework-concept-demo.yml`, `.github/workflows/framework-concept-ios.yml`
+
+- Inventario del dominio 13 (cantidades, historia git de las rutas) y ficha de relevamiento del lote 13 (`Demo/**`),
+  ambos de la etapa 0 de esta regeneración; lo tomado de la ficha se cita a la fuente original.
+- Inventario general del repo en ed622b1 (último commit: merge del PR #82).

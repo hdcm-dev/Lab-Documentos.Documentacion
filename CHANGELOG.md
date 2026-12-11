@@ -8,6 +8,35 @@ documental que se lee entero, no un artefacto que alguien instala en una versió
 versionado semántico que la guía enseña aplica al software que ese procedimiento libera, no a la
 guía misma.
 
+## [No publicado] - 2026-12-10
+
+### Cambiado
+
+- **`ia-db/` — regeneración completa 3.0** (`PROMPTs/Indexado/Crear-Indexado.md` → `Iniciar-Indexado.md`; el PO eligió
+  regenerar completa frente a actualizar la 2.0) sobre `Lab-Documentos` `main` en `ed622b1` (1783 archivos, 1769 de texto,
+  243 740 líneas): README con manifiesto y mapa de dominios, índice maestro `00` y 15 índices temáticos. Seis lectores de
+  lote relevaron el código y los ejemplos de los dominios grandes; cada índice temático lo escribió un agente y lo
+  contrastó contra la fuente un verificador adversarial (882 afirmaciones, 207 corregidas, 157 huecos agregados); un
+  crítico del conjunto dejó 29 hallazgos, todos aplicados. Verificación mecánica final: 2722 citas `ruta#Lx-Ly`
+  completas, 0 rotas, 336 remisiones sin rotas, 0 secretos, cobertura de «Fuentes» del 100 %.
+- **Dominios:** índice nuevo `15_Media-File-Tus-Service` (guía y demo de subas reanudables con tus, PR #81 de
+  `Lab-Documentos`); `10_IA-Modelos-SDD-Agentes` suma `Guides/IA/Claude-Guide/` (PR #78); `09` y `12` reflejan la mudanza de
+  los conocimientos a la base de conocimientos (PR #80); `13` y `12` los cambios de runner de los workflows (PR #79 y #82).
+  La numeración 00–14 se conserva.
+- **Hallazgos de la fuente consignados sin reproducir datos** (para el PO, ver `ia-db/indexes/00_MASTER-INDEX.md` §7):
+  enlaces relativos rotos por guía, material sin entrada en el `CHANGELOG` de `Lab-Documentos` y datos de publicación en
+  el repositorio público (identificador personal, nombre de host, rutas del espacio de trabajo, número de serie, repos
+  privados nombrados). Las herramientas de indexado no levantan nombres con caracteres no ASCII (`Actividad-3-Diseñar-…`).
+
+### Delegación del merge (Conformacion-Pull-Request-Automatico, regeneración 3.0 de la ia-db)
+
+- **Fecha:** 2026-12-10. **Responsable:** el responsable del producto (PO), por la orden literal del prompt
+  `PROMPTs/Indexado/Crear-Indexado.md` («Al finalizar actualizar, changelog, stage, commits y push siguiendo este
+  conocimiento […] `Knowledge-Conformacion-Pull-Request-Automatico.md`») y su regla general asentada el 2026-11-01 en el
+  CHANGELOG de `hdcm-dev/Lab-Documentos`.
+- **Alcance:** este PR. **Guarda:** G1–G4; techo 120 minutos; intervalo 30 segundos. **Método:** commit de merge atado
+  al SHA, sin `squash`. **Excepción:** un cuestionamiento particular del PO la vuelve manual.
+
 ## [No publicado] - 2026-11-18
 
 ### Añadido

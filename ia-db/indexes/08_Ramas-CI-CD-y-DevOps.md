@@ -1,440 +1,545 @@
 # 08 · Ramas, CI/CD y DevOps
 
-> **Propósito**: destilar el procedimiento de ramas, versionado y pull requests que el equipo
-> adoptó (tronco `main` + ramas `release/x.y`), sus tres workflows listos para copiar, las dos
-> guías prácticas que lo ejercitan (GitFlow adoptado y GitHub Flow como línea de base), la guía de
-> estudio de GitHub Actions y el material importado de DevOps (DORA, SemVer, Conventional Commits,
-> supply chain, publicación NuGet). 14 archivos, ≈10 700 líneas.
+> **Propósito**: destilar el modelo de ramas, versionado y pull requests adoptado por el repositorio
+> (`GF-GUIA`), sus dos guías prácticas (GitFlow y GitHub Flow), los tres workflows anexos, la guía de
+> estudio de GitHub Actions (`GHA-00`) y el material DevOps importado, para responder preguntas del
+> dominio sin abrir los 14 archivos y saber cuál abrir para el detalle.
 > **Fuente primaria**: `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md`
-> (`GF-GUIA`), `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/README.md` (`GF-AX-WF`),
-> `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md` (`GHA-00`) y
-> `Guides/Despliegue/DevOps-Guide/marco-teorico.md` (sin `doc_id`).
-> **Vigencia**: v2.0, re-verificado el 2026-11-16 sobre `Lab-Documentos` `main` `34929f2`. Desde la v1.x
-> (2026-10-29) las fuentes del dominio solo cambiaron por redacción: `publish-nuget.md` usa alias genéricos
-> (`nuget-push-miorg`, `MiOrg-GitHub`) y `GHA-00` OBS-3 (y su copia en `Guides/Testing/Lab-E2E.WebBlazor-Guides/`)
-> nombra los runners de prueba anclados por SHA como «repositorio privado de infraestructura (`INFRA-privada/`)».
-> Cambió la CI propia del repo (`.github/`). Todas las rutas son relativas a `Lab-Documentos/`.
+> (documento único, `status: vigente`); el resto del dominio se lee contra él.
+> **Vigencia**: ia-db 3.0 · Lab-Documentos main ed622b1 (2026-12-09) · generado 2026-12-10
 
-## En una pantalla
+## §1 En una pantalla
 
-- **Modelo adoptado [C]**: una línea principal `main` + ramas cortas (`feature/`, `fix/`, `chore/`)
-  + `release/x.y` para estabilizar. Las correcciones nacen en `main` y viajan a la release por
-  **cherry-pick, nunca al revés**. No existen `develop`, `homologacion` ni `produccion`: son
-  **ambientes**, y entre ambientes se mueven **artefactos** (`GF-GUIA` §6.1).
-- **GitFlow se documenta en serio pero no se adopta**: es el modelo del contexto `C-4` (tres o más
-  versiones soportadas), según la nota de 2020 de Driessen [F: NVIE-1] (`GF-GUIA` §4.4, §5).
-- **Marcas de autoridad** en todo el corpus propio: **[F]** fuente externa · **[C]** convención del
-  equipo, discutible · **[E]** comprobado leyendo/ejecutando en el workspace, con fecha.
-  `GF-GUIA` usa solo [F]/[C]; las prácticas y `GHA-00` agregan [E].
-- **Dueño declarado**: `owner: Lab-GitFlow` en todos los documentos con frontmatter. Se escribieron
-  para el repo de práctica `Lab-GitFlow` con la app de `Lab-E2E.WebBlazor` como sistema bajo prueba.
-- **Verificación**: `ci.yml` del anexo **corrió en Actions** (2026-08-25, runner `i7infra-dev`);
-  `release.yml` y `auditoria-convergencia.yml` **no** corrieron en Actions (los tres parsean como
-  YAML; solo la lógica de shell de la auditoría se ejecutó fuera de Actions, [E 2026-08-23]); los
-  escenarios de GitHub Flow **no se ejecutaron** según su README.
-- **`DevOps-Guide/` es material importado** (proyecto *Motor DSL*, `Ejemplo_IA_SDD_Template`, abril
-  2026): no comparte el aparato de marcas ni frontmatter, y propone **otros dos** modelos de ramas.
-  Ante conflicto, prevalece `GF-GUIA` (ver hallazgos H-10).
+| Pregunta | Respuesta corta | Dónde |
+|---|---|---|
+| ¿Qué modelo de ramas se adoptó? | **Tronco con ramas de release**: `main` + ramas cortas + `release/x.y`. No es GitFlow aunque la carpeta se llame `GitFlow/` | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L847-L878` |
+| ¿Hay `develop`, `homologacion` o `produccion`? | No: homologación y producción son **ambientes**; entre ellos se mueven artefactos | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L875-L876` |
+| ¿Dónde se corrige un defecto? | En `main`, con una prueba; después **cherry-pick** a la release (reglas 4 y 5) | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L904-L922` |
+| ¿Única excepción? | Emergencia en producción: `hotfix/` desde el **tag**, PR a la release y retorno a `main` el mismo día | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L973-L1001` |
+| ¿Versionado? | SemVer `MAJOR.MINOR.PATCH`, candidatas `-rcN`, demos `-demo.N`; commits Conventional Commits | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1172-L1188` |
+| ¿Cómo se integra? | PR en borrador → revisión (1 aprobación; 2 en rutas de `CODEOWNERS`) → **squash merge** | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1425-L1450` |
+| ¿Qué verifica la CI? | Compilación con advertencias como errores, descubrimiento de pruebas y regresión E2E; nada más hoy | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1431-L1436` |
+| ¿Qué workflows trae el modelo? | `ci.yml`, `release.yml`, `auditoria-convergencia.yml` en `Anexos/workflows/` | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/README.md#L16-L25` |
+| ¿Cómo se aprende Actions? | `GHA-00`: vocabulario → sintaxis → 10 escenarios con workflows reales del workspace | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L14-L26` |
+| ¿Y la `DevOps-Guide`? | Material **importado** de otro proyecto (librería Motor DSL, `Ejemplo_IA_SDD_Template`); una de sus guías **choca** con el modelo adoptado | §6 de este índice |
 
-## Inventario
+Lo esencial en tres frases: GF-GUIA, escrito para el equipo del laboratorio de GitFlow, documenta en serio GitFlow pero adopta otro modelo, y lo
+dice explícitamente (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L637-L641`);
+toda afirmación del cuerpo lleva marca **[F]** (fuente externa) o **[C]** (convención propia,
+discutible) (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L25-L35`);
+y la DevOps-Guide responde a otro contexto (una librería NuGet con GitHub Flow estricto), así que no
+se toma como norma del repositorio.
 
-| Ruta | doc_id | Versión / fecha | Estado | Líneas |
-|---|---|---|---|---:|
-| `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md` | `GF-GUIA` (consolida `GF-01..08`, `GF-AX-GL/PL/LV/PF/FU`) | `last_review` 2026-08-23 | vigente · confidence alta | 2 029 |
-| `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/README.md` | `GF-AX-WF` | 2026-08-23 | vigente · confidence media | 103 |
-| `…/Anexos/workflows/ci.yml` | — | — | corrió en Actions [E 2026-08-25] | 92 |
-| `…/Anexos/workflows/release.yml` | — | — | sin correr en Actions | 74 |
-| `…/Anexos/workflows/auditoria-convergencia.yml` | — | — | shell probado local [E 2026-08-23] | 90 |
-| `Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/README.md` | `GF-09` | 2026-08-23 | vigente · alta | 91 |
-| `Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/Guia-Practica-GitFlow.md` | `GF-09-ESCENARIOS` | 2026-08-23 | vigente · alta | 1 178 |
-| `Guides/GitFlow/Git-Flow-Guides/GitHubFlow-Practice-Guide/README.md` | `GHF-IDX` | 2026-08-25 | vigente · media | 150 |
-| `Guides/GitFlow/Git-Flow-Guides/GitHubFlow-Practice-Guide/Guia-Practica-GitHubFlow.md` | `GHF-GUIA` | 2026-09-01 | vigente · media | 1 067 |
-| `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md` | `GHA-00` (traza `GF-07`, `GF-08`, `GF-AX-WF`) | 2026-08-31 | vigente · alta | 2 974 |
-| `Guides/Despliegue/DevOps-Guide/marco-teorico.md` | — | v1.0 · 2026-04-25 | Aprobado | 1 637 |
-| `Guides/Despliegue/DevOps-Guide/guia-flujo-trabajo-versionado.md` | — | «Abril 2026» | sin estado (onboarding) | 714 |
-| `Guides/Despliegue/DevOps-Guide/plan-mejoras-devops_v1.0.md` | — | v1.0 · 2026-04-25 | En ejecución (F1 cerrada, F2 en curso, F3 pendiente) | 400 |
-| `Guides/Despliegue/DevOps-Guide/publish-nuget.md` | — | sin fecha | sin estado | 102 |
+## §2 Inventario
 
-Copias aplanadas de cuatro de estos documentos viven también en
-`Guides/Testing/Lab-E2E.WebBlazor-Guides/` con el mismo `doc_id`, más una copia de la carpeta del
-anexo en `Guides/Testing/Lab-E2E.WebBlazor-Guides/workflows/` (README `GF-AX-WF` + los tres `.yml`
-idénticos byte a byte) (H-03).
+### §2.1 Árbol del dominio (14 archivos de texto, 10 701 líneas)
 
-## Mapa del dominio
-
-```mermaid
-flowchart LR
-    GUIA["GF-GUIA<br/>Estandares-Modelo-Ramas.md<br/>(estudio + norma)"] --> AX["GF-AX-WF<br/>Anexos/workflows/<br/>ci · release · auditoría"]
-    GUIA --> GF["GF-09<br/>Práctica GitFlow<br/>(modelo adoptado)"]
-    GUIA --> GHF["GHF-IDX / GHF-GUIA<br/>Práctica GitHub Flow<br/>(línea de base)"]
-    AX --> GF
-    GHA["GHA-00<br/>GitHub-Action-Guide.md<br/>(herramienta)"] -. traza GF-07, GF-08 .-> GUIA
-    GHA -. traza .-> AX
-    DEV["DevOps-Guide/<br/>(importado, Motor DSL)"] -. modelos de ramas<br/>en conflicto .-> GUIA
-    GF --> APP[("Lab-GitFlow +<br/>app Lab-E2E.WebBlazor<br/>(fuera del repo)")]
-    GHF --> APP
+```text
+Guides/
+├── GitFlow/                                           (sin README propio)
+│   ├── Estandares-Modelo-Ramas-Guide/
+│   │   ├── Estandares-Modelo-Ramas.md       2029  GF-GUIA · documento único, vigente
+│   │   └── Anexos/workflows/
+│   │       ├── README.md                     103  GF-AX-WF · contrato y verificación
+│   │       ├── ci.yml                         92
+│   │       ├── release.yml                    74
+│   │       └── auditoria-convergencia.yml     90
+│   └── Git-Flow-Guides/
+│       ├── GitFlow-Practice-Guide/
+│       │   ├── README.md                      91  GF-09 · rotación de roles
+│       │   └── Guia-Practica-GitFlow.md     1178  GF-09-ESCENARIOS · 8 escenarios (00–07)
+│       └── GitHubFlow-Practice-Guide/
+│           ├── README.md                     150  GHF-IDX
+│           └── Guia-Practica-GitHubFlow.md  1067  GHF-GUIA · 8 escenarios (00–07) + anexos
+└── Despliegue/                                        (sin README propio)
+    ├── GitHub-Action-Guide/
+    │   └── GitHub-Action-Guide.md           2974  GHA-00 · guía de estudio
+    ├── DevOps-Guide/                                  (importada, sin README ni frontmatter)
+    │   ├── marco-teorico.md                 1637
+    │   ├── guia-flujo-trabajo-versionado.md  714
+    │   ├── plan-mejoras-devops_v1.0.md       400
+    │   └── publish-nuget.md                  102
+    └── Documentacion-Informe-Despliegue/              → no es de este dominio: ver 02
 ```
 
-## `GF-GUIA` — Estándares de modelo de ramas (documento único)
+### §2.2 Cantidades por bloque
 
-Todo el contenido de estudio está acá; fuera quedan solo los tres workflows y las dos prácticas.
+| Bloque | Archivos | Líneas | `owner` declarado | `last_review` |
+|---|---:|---:|---|---|
+| Estándar de ramas + anexos | 5 | 2 388 | Lab-GitFlow | 2026-08-23 |
+| Guías prácticas (GitFlow, GitHub Flow) | 4 | 2 486 | Lab-GitFlow | 2026-08-23 (GitFlow) · 2026-08-25 (`GHF-IDX`) · 2026-09-01 (`GHF-GUIA`) |
+| Guía de GitHub Actions | 1 | 2 974 | Lab-GitFlow | 2026-08-31 |
+| DevOps-Guide (importada) | 4 | 2 853 | — (encabezado propio, sin frontmatter) | 2026-04-25 (marco, plan) · «Abril 2026» (guía de flujo) · sin fecha (`publish-nuget.md`) |
 
-| § | Tema | Responde |
+Historia git de estas carpetas (últimos tres commits): `82b2fe1` 2026-09-28 reorganización de
+`Guides/` por categoría; `b6bf31a` 2026-10-27 y `257d4aa` 2026-10-28, redacciones de nombres
+privados en la guía de Actions. La DevOps-Guide entró el 2026-09-13 (`f94a981`, commit sin mensaje descriptivo) en
+`Guides/DevOps-Guide/` y pasó a `Guides/Despliegue/` con `82b2fe1` (`git log --follow` de sólo lectura).
+
+### §2.3 Los workflows propios del repositorio no son de este índice
+
+`.github/` tiene cinco workflows en `workflows/` (`docs-enlaces-semanal`, `docs-guard`,
+`framework-concept-demo`, `framework-concept-ios`, `mini-demo-movilidad`) y una plantilla de PR.
+No implementan el modelo de §4: son la CI del sistema documentador y de los laboratorios (ver 12 y 13; la
+plantilla, ver 00). Lab-Documentos tampoco integra sus PR con ese modelo: sus delegaciones del merge piden commit
+de merge, nunca `squash` (`CHANGELOG.md#L35`; ver 00 §6.2), y al generar esta base no tenía ramas `release/x.y`.
+
+## §3 Mapa de la estructura interna
+
+### §3.1 `Estandares-Modelo-Ramas.md` (GF-GUIA) — qué responde cada parte
+
+Consolida 13 `doc_id` anteriores (GF-01…GF-08 y cinco anexos)
+(`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1-L12`).
+
+| Sección | Líneas | Responde |
 |---|---|---|
-| 1 | Marco de referencia | Escenarios `E-01..08`, contextos `C-1..4`, actores `A-*`; dos separaciones de funciones [C] |
-| 2 | Mapa conceptual | Entrada por escenario (con enlace a cada escenario práctico), por rol, por artefacto; rutas de lectura |
-| 3 | Fundamentos de Git | Las cinco operaciones: `merge`, `squash merge`, `rebase`, `cherry-pick`, `tag` |
-| 4 | GitFlow | Cómo funciona cada pieza; **§4.4 la nota de 2020** que lo acota a software versionado con varias versiones |
-| 5 | Cómo elegir el modelo | Cuatro modelos (§5.1), comparación (§5.2), por contexto (§5.3), **criterio en tres preguntas** (§5.4), qué dice y qué no la evidencia DORA (§5.5), aplicación al equipo (§5.6) |
-| 6 | **Modelo adoptado** | Inventario de ramas, **siete reglas**, nomenclatura, la única excepción (emergencia), guardarraíles, antipatrones |
-| 7 | Integración y versionado | Rama ≠ tag ≠ artefacto ≠ ambiente; ambientes con campos ISO-29119; SemVer; ciclo de vida y reversión; corte y admisión; build hermético y promoción; QA por ambiente; demos; autorización y cierre |
-| 8 | Pull requests y pruebas | Ciclo del PR y por qué squash; tamaño; estados del issue; **qué verifica el pipeline y cuándo**; protección de rama y **de tags `v*`** |
-| A | Glosario | Vocabulario codificado, objetos de VCS y de despliegue, operaciones, proceso, alias |
-| B | Plantillas | Issue, pull request, mensaje de commit, registro de release (con cherry-picks aplicados) |
-| C | Listas de verificación | Antes del PR (A-DEV), al revisar (A-REV), antes de cortar (A-OPS+A-PO), antes de cherry-pick, antes de promocionar (A-OPS+A-AUT), en emergencia, semanal |
-| D | Preguntas que forman criterio | Para escenarios no previstos |
-| E | Fuentes | URL con código HTTP del 2026-08-23; «citada por el insumo» = no reabierta; normas pagas; fuerza de la evidencia; insumo `Flujo-De-Trabajo-Ramas.md` (no está en este repo) |
+| 1 Marco de referencia | 113–249 | Escenarios E-01…E-08, contextos C-1…C-4, actores A-PO…A-AUT |
+| 2 Mapa conceptual | 250–346 | Entrada por escenario, rol, artefacto; rutas de lectura |
+| 3 Fundamentos de Git | 347–507 | `merge`, `squash merge`, `rebase`, `cherry-pick`, `tag` |
+| 4 GitFlow | 508–703 | El modelo de Driessen y su nota de 2020 |
+| 5 Cómo elegir el modelo | 704–846 | Cuatro modelos comparados, criterio en tres preguntas, evidencia DORA |
+| 6 Modelo adoptado | 847–1124 | Inventario de ramas, siete reglas, nomenclatura, excepción, guardarraíles, antipatrones |
+| 7 Integración y versionado | 1125–1414 | Rama/tag/artefacto/ambiente, SemVer, ciclo de versión, promoción, QA por ambiente, demos, autorización |
+| 8 PR y pruebas automatizadas | 1415–1634 | Ciclo del PR, tamaño, pipeline por disparador, protección de rama |
+| Anexos A–E | 1635–2029 | Glosario, plantillas (issue, PR, commit, registro de release), listas por actor, preguntas, fuentes |
 
-Cada sección de §3–§8 repite el patrón *definición → aplicación por escenario → ejemplo → preguntas
-guía → criterios de calidad*.
+### §3.2 Guías prácticas
 
-### Marco (§1)
-
-| Eje | Valores |
-|---|---|
-| Escenarios | `E-01` funcionalidad nueva · `E-02` defecto antes de liberar · `E-03` corte de versión · `E-04` estabilización de la candidata · `E-05` emergencia en producción · `E-06` versión de demostración · `E-07` mantenimiento sin efecto funcional · `E-08` rechazo de un cambio |
-| Contextos | `C-1` sin release abierta · `C-2` con release abierta (cada cambio exige decisión de admisión) · `C-3` producción comprometida (habilita la excepción) · `C-4` **tres o más** versiones soportadas en paralelo (cambia el modelo) |
-| Actores | `A-PO` · `A-DEV` · `A-REV` · `A-QA` · `A-OPS` (devops/releases) · `A-SEC` · `A-AUT` (autoridad de cambio, por riesgo [F: ITIL-1]) |
-
-Dos separaciones [C]: **quien escribe el cambio no declara que está verificado** (el issue lo cierra
-A-QA; «mergeado no es verificado») y **quien construye el artefacto no autoriza su liberación**.
-Releases vivas simultáneas (máx. 2: producción + candidata) ≠ versiones soportadas (≥ 3 → C-4).
-
-### Comparación y criterio (§5.2–§5.4)
-
-| | GitHub Flow | GitFlow | GitLab Flow | Tronco + release |
-|---|---|---|---|---|
-| Ramas de vida larga | 1 | 2 | 1 + ambientes | 1 |
-| Versiones vivas | 1 | varias | 1–2 | 1–2 |
-| Defecto de producción se corrige en | principal | release / hotfix | principal + cherry-pick | principal + cherry-pick |
-| Coordinación | baja | alta | media | media |
-| Feature flags / pruebas fuertes | sí / sí | no / menos | sí / sí | sí / sí |
-
-Las tres preguntas: **¿cuántas versiones soportar?** · **¿qué tan seguido se libera?** · **¿qué tan
-buena es la regresión automatizada?** Aplicadas al equipo (§5.6): una versión viva descarta GitFlow;
-liberaciones con autorización descartan GitHub Flow puro; la regresión existe → tronco + release.
-DORA [F: DORA-1] asocia ≤ 3 ramas activas e integración diaria con mejor desempeño, **pero es
-correlación de encuesta, no causalidad** (§5.5).
-
-### Modelo adoptado (§6)
-
-| Rama | Vida | Nace de | Quién escribe |
+| Guía | Ejercita | Escenarios (orden de ejecución) | Cita |
 |---|---|---|---|
-| `main` | permanente | — | nadie directo: solo merges de PR |
-| `feature/*`, `fix/*`, `chore/*` | objetivo ≤ 2 días; **umbral normativo > 7 días incumple** [C] | `main` | el desarrollador asignado |
-| `release/x.y` | semanas, después se borra | `main` o un commit anterior elegido | nadie directo: cherry-picks y hotfixes por PR |
-| `hotfix/*` | fuera del inventario («tres tipos, no hay un cuarto»): solo vía de excepción, §6.4 | **el tag de producción** | PR a `release/x.y` + retorno a `main` |
+| `Guia-Practica-GitFlow.md` | El modelo **adoptado** (tronco + release), pese al nombre | 00 → 01 → 03 → 02 → 04 → 05 → 06 → 07 | `Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/Guia-Practica-GitFlow.md#L82-L90` |
+| `Guia-Practica-GitHubFlow.md` | GitHub Flow como **línea de base** no adoptada | 00 a 07 | `Guides/GitFlow/Git-Flow-Guides/GitHubFlow-Practice-Guide/README.md#L14-L23` |
 
-Nomenclatura [C]: `prefijo/NNN-descripcion`, número de issue adelante
-(`feature/107-filtro-por-partida`, `fix/142-superficie-con-fraccion`, `hotfix/199-timeout-consulta`).
-
-**Las siete reglas (§6.2)**
-
-| # | Regla | Autoridad | ¿Se suspende en emergencia? |
-|---|---|---|---|
-| 1 | Toda rama nace de `main` actualizado | [C] | sí → nace del tag |
-| 2 | `main` protegida: PR + verde + ≥ 1 aprobación | [C] | no |
-| 3 | Un issue → una rama → un PR → un commit en `main` | [C] | sí → dos ramas y dos PR, mismo issue |
-| 4 | Defectos se reproducen y corrigen en el tronco, con prueba, y después se cherry-pickean | [F: TBD-1, SRE-2, GL-1] | no |
-| 5 | No se corrige en la release «esperando» llevarlo al tronco | [F: TBD-2] | sí → **retorno a `main` el mismo día** con `cherry-pick -x` |
-| 6 | Se construye una vez; se promociona el artefacto | [F: SRE-1] | no |
-| 7 | Configuración por variable de entorno, nunca por rama ni compilación condicional | [C] | no |
-
-Las reglas 4 y 5 son «el corazón del modelo»; el contrapunto (GitFlow estabiliza en release y
-mergea hacia develop) se resuelve **por contexto, no por autoridad**. La excepción (§6.4) se activa
-**solo** con servicio caído/degradado para usuarios ahora, o vulnerabilidad explotada, a partir de
-un hecho registrado; un cherry-pick que no aplica limpio **no** es emergencia.
-
-### Integración y versionado (§7)
-
-- **Cuatro objetos**: rama (puntero móvil) · tag (inmutable, `v1.4.0`; no es artefacto) · artefacto
-  (build versionado, no se rehace por ambiente) · ambiente. «¿Qué hay en producción?» se responde
-  con un tag. *Desplegar no es liberar*: los feature flags separan ambas cosas.
-- **Ambientes (§7.2)**: Integración (punta de `main`) · Homologación (candidata `v1.4.0-rc2`) ·
-  Producción (último liberado, con autorización de A-AUT) · Efímero/demo (`v1.5.0-demo.3`, no
-  soportado). En la práctica se representan con contenedores locales desde el mismo binario [C].
-- **SemVer** [F: SEMVER-1] + Conventional Commits [F: CC-1]: PATCH/MINOR/MAJOR; candidata
-  `vX.Y.Z-rcN`; demo `vX.Y.Z-demo.N` [C]. El sufijo baja la precedencia (`-rc2` < limpia).
-- **Ciclo (§7.4)**: corte → build único `rc1` → homologación → defecto: fix en `main` + cherry-pick +
-  `rc(n+1)` → autorización → promoción del **mismo** artefacto + tag final → revisión posterior.
-  Reversión: repromocionar la versión anterior sana; si no se puede, arreglar hacia adelante (E-05).
-
-### Pull requests y pipeline (§8)
-
-| Disparador | Alcance |
-|---|---|
-| `pull_request` a `main`/`release/*` | Verificación rápida + regresión en **un solo navegador** (chromium); sin sharding |
-| `push` a `main` / `release/*`, `merge_group` | Matriz completa (un cherry-pick limpio no garantiza que funcione [F: TBD-1]) |
-| `schedule` | Matriz completa nocturna |
-| `workflow_dispatch` | A pedido, parametrizado |
-
-Protección de `main` y `release/*`: sin push directo; **un único check obligatorio `CI aprobada`**
-(un job salteado no es aprobado); 1 aprobación [C]; *Require review from Code Owners*; 2
-aprobaciones en rutas sensibles (`.github/workflows/**`, `src/**/Persistencia/**`) [C]; borrado
-automático de rama. **Protección de tags `v*`** (§8.5): solo A-OPS crea tags de versión; el commit
-debe ser alcanzable desde `main` o una `release/*`; la versión final exige registro de A-AUT [C].
-
-## `GF-AX-WF` — los workflows del anexo
-
-| Archivo | Disparadores | Qué hace | Permisos |
-|---|---|---|---|
-| `ci.yml` | `push`/`pull_request` a `main` y `release/**`, `merge_group` (solo el `push` lleva `paths-ignore`: `**/*.md`, `docs/**`, `.gitignore`); `concurrency` cancela la corrida previa solo en PR | `verificacion-rapida` → `e2e` (llama al reutilizable `e2e.yml`; chromium en PR, cuatro navegadores si no) → `ci-ok` «CI aprobada» con `if: always()` que verifica resultados. **Reemplaza** al `ci.yml` de la app sembrada | `contents: read` |
-| `release.yml` | `push` de tag `v*` | Verifica la referencia con matriz completa, **construye una vez**, sube artefacto y publica la versión | `contents: write` (único) |
-| `auditoria-convergencia.yml` | cron diario 06:15 UTC, `push` a `release/**`, manual | `git cherry` (compara por contenido, exige `fetch-depth: 0`) para detectar correcciones de release que no volvieron a `main`; excluye commits con encabezado `Convergencia:` | `contents: read` |
-
-Supuestos declarados: existe `e2e.yml` reutilizable con **exactamente cuatro** entradas
-(`navegadores`, `url-base`, `referencia`, `retencion-dias`; no `cantidad-shards`) [F: GHA-1];
-proyecto `src/MovilidadUrbana.Web`, pruebas .NET `tests/MovilidadUrbana.E2ETests` con
-`pruebas.runsettings` (sin `package.json` ni `playwright.config.js`); runner
-`[self-hosted, i7infra-dev]` —contenedor sin socket de Docker, .NET 10 sobre Ubuntu 24.04, por eso
-**sin `container:`**—; repo privado sin forks o con aprobación manual, porque un runner persistente
-que corre el `ci.yml` de un PR ajeno es ejecución remota de código [C].
-
-## Guías prácticas
-
-Ambas: repo `Lab-GitFlow`, equipo de tres (**I1/I2/I3** rotando por los actores), cada escenario con
-*Objetivo · Precondición · Pasos · Qué observar · Errores frecuentes · Verificación*. Requieren
-escritura y permiso de protección de rama, runner `i7infra-dev` (o uno alojado cambiando `runs-on:`)
-y Docker. **Dejan estados incompatibles en el mismo repo: correr una a la vez** [C] (`GHF-IDX`).
-
-### GitFlow (modelo adoptado) — `GF-09` / `GF-09-ESCENARIOS`
-
-Orden de ejecución ≠ orden de lectura: **00 → 01 → 03 → 02 → 04 → 05 → 06 → 07** (el 02 exige
-`release/1.0`, que crea el 03; el 05 exige `v1.0.0`, que produce el paso 6 del 03).
-
-| # | Escenario | Ejercita | I1 / I2 / I3 |
-|---|---|---|---|
-| 00 | Preparación | Sembrar la app por `rsync` de lista positiva, comprobar pruebas, instalar los workflows del anexo, protección de rama, `CODEOWNERS` (equipos `@equipo/devops`, `@equipo/datos`) | — |
-| 01 | Funcionalidad nueva | `E-01`: rama corta, PR en borrador, revisión, squash merge | DEV / REV / QA |
-| 02 | Defecto con release abierta | `E-02`: prueba que falla primero, fix en `main`, admisión, cherry-pick, nueva candidata | QA / DEV / REV+OPS |
-| 03 | Corte de release y liberación | `E-03`+`E-04`: corte retroactivo desde un SHA, `rc`, criterios de admisión, plan de pruebas, autorización, tag final | OPS / PO / QA |
-| 04 | PR que rompe la regresión | `E-08`: «el control que motivó esta guía» (`OrderBy` → `OrderByDescending`) | DEV / REV / QA |
-| 05 | Emergencia en producción | `E-05`: hotfix **desde el tag**, compuerta antes de etiquetar la punta, retorno el mismo día | DEV / OPS / AUT |
-| 06 | Versión de demostración | `E-06`: elegir el commit, tag `-demo`, construir una vez | OPS / PO / DEV |
-| 07 | Cierre y auditoría | Convergencia, higiene de ramas, retrospectiva con responsable | los tres |
-
-Datos operativos [E]: los scripts de la app son `scripts/dotnet.sh`, `pruebas.sh`, `publicar.sh`;
-**no anteponer `publicar.sh`** (el fixture publica solo; si hay binario autocontenido previo las 22
-pruebas caen en `OneTimeSetUp` con código 150, corrida del 2026-08-24); para probar el autocontenido:
-`PUBLICAR_ANTES_DE_PROBAR=false scripts/pruebas.sh chromium`. Los escenarios 01–05 llevan una jornada.
-
-### GitHub Flow (línea de base) — `GHF-IDX` / `GHF-GUIA`
-
-Ejercita el modelo **no adoptado**: «todo lo que un modelo agrega hay que justificarlo contra lo que
-costaría no tenerlo». Ciclo de seis pasos [F: GH-1]; el modelo **no define versiones ni ambientes**.
-Tres consecuencias a sentir: el defecto de producción se corrige en la principal; hacen falta
-**feature flags**; hace falta regresión fuerte. Orden de ejecución = orden de lectura (00 → 07).
+Escenarios de la práctica del modelo adoptado
+(`Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/Guia-Practica-GitFlow.md#L104-L115`):
 
 | # | Escenario | Ejercita |
 |---|---|---|
-| 00 | Preparación | Sin `release.yml` ni auditoría: el `ci.yml` de la app alcanza [E] |
-| 01 | Funcionalidad nueva | Los seis pasos documentados |
-| 02 | Corrección hacia adelante | `E-05` sin rama de hotfix |
-| 03 | PR que rompe la regresión | `E-08` |
-| 04 | Cambio grande con feature flag | Partir, interruptor primero, encender, retirar el interruptor |
-| 05 | Reversión | Cuando corregir hacia adelante no llega a tiempo |
-| 06 | Vista previa para demostración | `E-06` sin tag |
-| 07 | Cierre y auditoría | Qué controles dejan de tener sentido |
+| 00 | Preparación | Repositorio, protección de rama, pipeline, `CODEOWNERS` |
+| 01 | Funcionalidad nueva | Rama corta, PR, revisión, squash merge |
+| 02 | Defecto con release abierta | Prueba que falla primero, cherry-pick, nueva candidata |
+| 03 | Corte de release | Corte retroactivo, candidata, admisión, tag final, promoción |
+| 04 | PR que rompe la regresión | E-08 |
+| 05 | Emergencia en producción | Hotfix desde el tag y retorno obligatorio |
+| 06 | Versión de demostración | Artefacto identificable y desechable |
+| 07 | Cierre y auditoría | Convergencia (`git cherry`), higiene de ramas, retrospectiva |
 
-Estado: comandos **no ejecutados** (`GHF-IDX`). Fuera de este repo existe una bitácora de corrida
-manual, `Lab-Documentos.Documentacion/PROMPTs/Guides/05-Crear-Practica-Interactiva-Practica-GitHubFlow/OUTPUTs/Experiencia-Ejemplo-GitHubFlow.md`
-(`GHF-EXP-01`, `status: en-curso`, 2026-09-01).
+Escenarios de GitHub Flow que no existen en el otro modelo: corrección hacia adelante sin hotfix,
+cambio grande con feature flag y reversión
+(`Guides/GitFlow/Git-Flow-Guides/GitHubFlow-Practice-Guide/Guia-Practica-GitHubFlow.md#L183-L194`).
+Las tres consecuencias que la guía quiere hacer sentir: el defecto de producción se corrige en la
+principal, hacen falta feature flags y hace falta regresión automatizada fuerte
+(`Guides/GitFlow/Git-Flow-Guides/GitHubFlow-Practice-Guide/Guia-Practica-GitHubFlow.md#L110-L125`).
 
-## `GHA-00` — GitHub Actions, guía de estudio
+Ambas se diseñaron para un equipo de **tres personas** (I1, I2, I3) que rotan por los actores
+(`Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/README.md#L29-L40`) y se ejecutan sobre el
+repositorio externo `Lab-GitFlow` con `Lab-E2E.WebBlazor` como sistema bajo prueba
+(`Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/README.md#L14-L19`).
 
-«Primero el vocabulario, después la sintaxis sección por sección, recién entonces los escenarios.»
-Todos los ejemplos salen de workflows reales del workspace (Anexo F); lo no implementado se marca
-como ilustrativo. Marcas extra: **[E: ID]** (archivo leído el 2026-08-31) y **[E: OBS-n]** (hecho
-negativo: algo que ningún repo hace).
+### §3.3 `GitHub-Action-Guide.md` (GHA-00)
 
-| § | Tema | Responde |
+| Parte | Líneas | Responde |
 |---|---|---|
-| 1 | Automatización de la construcción | CI; entrega vs despliegue continuo; pipeline, stage, **puerta** (bloqueante/informativa); qué nivel de prueba corre dónde (costo de la señal) |
-| 2 | Qué es Actions | Modelo de ejecución, dónde vive un workflow, qué se ve en la interfaz |
-| 3 | Marco | `E-01..E-10`, `C-1..C-5`, actores; **regla de reparto** fuente/host (de Geometría) |
-| 4 | Mapa conceptual | Entrada por escenario, **por síntoma**, por artefacto a producir |
-| 5 | Anatomía | `name`, `on` (filtros, `workflow_dispatch`, cron), `permissions`, `concurrency`, `jobs`/`needs`, `steps`, `set -euo pipefail`, fijar versión de acciones, `if` y funciones de estado, artefactos y caché, `GITHUB_ENV`/`GITHUB_OUTPUT`/`GITHUB_STEP_SUMMARY`, contextos y expresiones, `env` |
-| 6 | Composición | Workflows reutilizables (`workflow_call`; caso «dieciocho copias»), acciones, matrices literal/dinámica, `fail-fast` |
-| 7 | Escenarios | E-01 PR · E-02 línea principal · E-03 puertas (`-warnaserror`, cobertura) · **E-04 NuGet** · E-05 FTP · E-06 imagen · E-07 móvil (Android/iOS) · E-08 corte y release (`nbgv`, `fetch-depth: 0`) · E-09 entorno desplegado · E-10 regresión programada |
-| 8 | Cadena de suministro | SCA (`dotnet list package --vulnerable`), SBOM CycloneDX, **lo que el workspace no hace** (firma, atestaciones; SLSA solo citado) |
-| 9 | Operación | Runners alojados vs propios, costo, secretos/permisos/terceros/forks, protección de rama, **los siete fallos que se repiten** |
-| A–F | Anexos | Glosario · Plantillas B.1 CI mínima, B.2 reutilizable + invocación, B.3 publicación por tag, B.4 job resumen · Listas C.1–C.4 · Preguntas · Fuentes (`GHDOC-*`, `FOWLER-*`, `NUGET-*`…) · **Catálogo de evidencia** |
+| 1 Marco conceptual | 91–237 | CI, entrega vs despliegue continuo, pipeline/stage/puerta, qué prueba corre dónde |
+| 2 Qué es Actions | 238–353 | Modelo de ejecución, dónde vive un workflow, interfaz |
+| 3 Marco de referencia | 354–418 | Escenarios E-01…E-10, contextos C-1…C-5 (runners, público/privado), actores |
+| 4 Mapa conceptual | 419–462 | Entrada por escenario, síntoma y artefacto |
+| 5 Anatomía | 463–1114 | `name`, `on`, `permissions`, `concurrency`, `jobs`, `steps`, `if`, artefactos y caché, `GITHUB_ENV`/`OUTPUT`, contextos, `env` |
+| 6 Composición | 1115–1351 | Workflows reutilizables, acciones, matrices |
+| 7 Escenarios | 1352–2146 | Verificar PR y `main`, puertas, NuGet, FTP, imagen, móvil, release, entorno desplegado, regresión programada |
+| 8 Cadena de suministro | 2147–2256 | SCA, SBOM, lo que el workspace no hace (firma, atestaciones) |
+| 9 Operación | 2257–2460 | Runners, costo, secretos y permisos, protección de rama, diagnóstico |
+| Anexos A–F | 2461–2974 | Glosario, plantillas comentadas, listas, preguntas, fuentes, catálogo de evidencia |
 
-Marco de `GHA-00` (§3) — **los códigos no coinciden con los de `GF-GUIA`**:
+Usa una tercera marca, **[E: ID]**, para lo comprobado leyendo archivos del workspace el 2026-08-31
+(`Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L38-L53`); los ID resuelven en el
+catálogo del Anexo F, que apunta a workflows de **otros repositorios** del workspace
+(`Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2908-L2927`).
 
-| Eje | Valores |
-|---|---|
-| Escenarios | `E-01` PR · `E-02` línea principal · `E-03` puertas · `E-04` NuGet · `E-05` hosting/FTP · `E-06` contenedor · `E-07` móvil · `E-08` corte y release · `E-09` entorno desplegado · `E-10` regresión programada (`E-00` tareas de repo: descartado) |
-| Contextos | `C-1` runner alojado · `C-2` autoalojado · `C-3` repo público · `C-4` repo privado · `C-5` plataforma destino ≠ runner (workload `ios` no existe en Linux) |
-| Actores | `A-DEV` · `A-QA` · `A-DEVOPS` · `A-PO` · `A-SEC` |
+### §3.4 DevOps-Guide (importada)
 
-Evidencia (Anexo F, rutas **externas** a `Lab-Documentos`, relativas al workspace):
-
-| ID | Workflow | Aporta |
-|---|---|---|
-| `W-E2E-CI/E2E/ENT` | `LAB/Lab-E2E.WebBlazor/.github/workflows/{ci,e2e,verificacion-entorno}.yml` | Concurrencia condicional, job resumen, reutilizable con matriz dinámica y caché de navegadores, humo contra entorno |
-| `W-PT-CI/NUGET/ANDROID` | `Libs/NugetOrg/PrintThermal_Motor_Maui/.github/workflows/` | Ocho paquetes `MotorDsl.*`, versión única por outputs, Linux + `macos-15`, verificación «están los 8», push en orden de dependencias con `--skip-duplicate`, sin `<Version>` en `.csproj` |
-| `W-GEO-FTP` | `PROG2/Geometria/Lab-Geometria/.github/workflows/deploy-front-ftp.yml` | Filtro de rutas, puertas antes de publicar (publicaba sin puertas hasta el 2026-08-18) |
-| `W-DEV-QR`, `W-HIB-INT` | `APLICADA/Ejemplos_Maui_Devices/…`, `APLICADA/Ejemplo_Maui_Hibrida/…` | iOS de 33 pasos, versión desde `Info.plist`, limpieza de credenciales con `if: always()` |
-| `W-BOT-CI/DOCKER/PUB` | `DEV/Discord.Bot.Moderador.Core/.github/workflows/` | Cinco puertas trazadas a stages, SCA + SBOM, Buildx con caché, release con checksum |
-
-Rutas tal como las escribe el Anexo F (leídas el 2026-08-31). Al 2026-10-18 **tres no existían** en el
-workspace: el bot vive hoy en `DEV/Discord.Bot-Moderador/Discord.Bot.Moderador.Core/` y los dos MAUI
-(con sus `.Documentacion`, de donde salen `IDX-DEV-09` e `IDX-HIB-08`) en `APLICADA/2026/EJEMPLOS/`
-(H-19; rutas fuera del repo, no re-verificadas el 2026-11-16: (sin verificar)). Las de `Lab-E2E.WebBlazor`, `PrintThermal_Motor_Maui` y `Lab-Geometria` siguen vigentes.
-
-Observaciones `OBS-1..11`: sin acciones propias; ninguna acción anclada a SHA en los doce workflows;
-**sin firma de artefactos ni atestaciones**; sin notificación fuera de GitHub; ningún repo de
-referencia despliega de forma continua a producción; APK firmado con clave de depuración.
-
-## `DevOps-Guide/` — material importado
-
-Encabezados «Archivo / Versión / Fecha / Estado» en lugar de frontmatter; cita rutas del repo de
-origen (`/docs/09_devops/`, `/devs/devops/`) que **no existen acá** (H-11).
-
-| Archivo | Qué es | Secciones / contenido clave |
-|---|---|---|
-| `marco-teorico.md` | Marco teórico de **release engineering de librerías .NET**, Motor DSL como caso. Lectura docente §1→2→11→13; alumno §1→3→4→5→6→7→12 | §2 DevOps: CALMS, Three Ways, Westrum, SRE, Platform Eng. · **§3 DORA**: cuatro métricas con umbrales Elite/High/Medium/Low; MTTR renombrado *Failed Deployment Recovery Time* (2023); 24 capabilities; DORA en una librería · **§4 Versionado**: SemVer 2.0.0, CalVer, ZeroVer (anti-pattern), auto-versioning, Keep a Changelog 1.1.0, inmutabilidad y yanking · §5 Conventional Commits 1.0.0 y trazabilidad commit→versión→changelog→tag · **§6 Branching**: GitHub Flow, GitFlow, TBD, Release Flow, OneFlow, árbol de decisión, §6.7 contradicción documental · §7 Pipeline: 15 stages, gates DoR/DoD, determinismo · **§8 Supply chain**: 6 controles no negociables, SLSA v1.0, SBOM, NIST SSDF, OWASP SCVS, Scorecards, Sigstore, EU CRA · §9 feeds Preview/Stable, release en 5 pasos, deprecación en 3 fases · §10 GitOps (no aplica a librerías) · §11 seis contextos de industria · §12 decisiones D1–D5, D7 + RACI + thresholds · §13 bibliografía |
-| `guia-flujo-trabajo-versionado.md` | Onboarding de flujo GitHub | `main` + `homologacion` protegidas; ramas `{issue}-homologacion-{siglas}` (ej. `42-homologacion-JPC`); versión **`MAJOR.MINOR.PATCH.BUILD`** con BUILD global que nunca se resetea; ramas `maintenance/v{MAJOR}.{MINOR}.x` solo bajo demanda; Conventional Commits con scopes .NET; diccionario de commits (código, DDL de BD, breaking); cheat sheet y «reglas que no se negocian» |
-| `plan-mejoras-devops_v1.0.md` | Registro archivístico del plan sobre `/docs/09_devops` del template | Auditoría inicial (P0: archivo de versionado corrupto, triple contradicción de feed, sin CHANGELOG; P1; Bloque A cross-repo: `LICENSE` GPL v2 vs MIT, `acuerdo-equipo` con `develop`); **decisiones D1–D7** (D1 solo GitHub Packages · D2 MIT · D3 GitHub Flow estricto · D4 `net10.0` único · D5 Conventional Commits + MinVer · D6 tres fases · D7 tono industrial); patrón *plan-then-confirm* con subagentes; auditorías por fase; riesgos; lecciones |
-| `publish-nuget.md` | Receta manual | Orden por dependencias; versión en `<Version>` de **todos** los `.csproj`; GitHub Packages (el `--password` de `dotnet nuget add source` es el **PAT**); nuget.org con API key |
-
-## Workflows propios de Lab-Documentos
-
-Hasta `5d5c2b4` el repositorio no tenía `.github/`: los workflows del corpus eran **material de estudio** (el anexo
-`GF-AX-WF`, los ejemplos de `GHA-00`). Hoy `.github/` tiene cinco workflows y una plantilla de PR, que vigilan la
-documentación y las demos, no el material de este dominio:
-
-| Workflow | Para qué | Índice |
-|---|---|---|
-| `.github/workflows/docs-guard.yml` | Compuerta documental en cada PR; reutilizable por `workflow_call` | [12](12_Sistema-Documentador-SDEI.md) §6 |
-| `.github/workflows/docs-enlaces-semanal.yml` | Carril programado de enlaces externos; informe en un issue | [12](12_Sistema-Documentador-SDEI.md) §6 |
-| `.github/workflows/mini-demo-movilidad.yml` | Verifica la mini demo contra el SHA fijado del código | [12](12_Sistema-Documentador-SDEI.md) §5 |
-| `.github/workflows/framework-concept-demo.yml` | Compuerta de la demo de Framework Concept (`fw-ok`, único check requerido) | [13](13_Framework-Concept.md) |
-| `.github/workflows/framework-concept-ios.yml` | **Nuevo**: entrega del cascarón MAUI en simulador iOS; `push` a `main` (rutas de la demo) y `workflow_dispatch`; **no** forma parte de la compuerta | [13](13_Framework-Concept.md) |
-| `.github/pull_request_template.md` | Plantilla de PR | [12](12_Sistema-Documentador-SDEI.md) |
-
-Reglas compartidas, comprobadas en los YAML: runner propio con la etiqueta genérica `[self-hosted, ci-hdcm]` (antes
-`i7infra-dev`; commit `9865b23`), guarda contra PR desde forks y `actions/checkout` **fijado por SHA** en todos
-(`@11bd7190… # v4.2.2`); el hallazgo previo de `framework-concept-demo.yml` usando `@v4` quedó resuelto.
-`framework-concept-ios.yml` es la excepción de diseño: un job `elegir` decide `runs-on` (runner efímero JIT propio por
-defecto en `workflow_dispatch`; `macos-15` de GitHub en `push` salvo que exista la variable `FC_IOS_RUNNER`), usa
-`actions/checkout@de0fac2e… # v6.0.2`, cadena de herramientas fija por `Concepts/Framework-Concept/Demo/ci/receta/ios/versiones.env`
-y prohíbe `pull_request` como disparador (cabecera del YAML). Aplica en la práctica lo que `GHA-00` §9.1–§9.3 enseña
-(runners propios, forks, secretos) y responde a OBS-3 (anclaje por SHA).
-
-## Conceptos y decisiones clave (destilado)
-
-| Concepto | Qué fija | Fuente |
-|---|---|---|
-| Tronco + release | Correcciones `main` → `release/x.y` por cherry-pick; nunca al revés | `GF-GUIA` §6 |
-| Contexto decide el modelo | GitFlow solo con ≥ 3 versiones soportadas (C-4) | `GF-GUIA` §1.2, §4.4, §5.3 |
-| Build una vez, promocionar | El binario probado es el liberado; ambientes por variable de entorno | `GF-GUIA` §6.2 reglas 6–7, §7.5; `release.yml` |
-| Un solo check obligatorio | `CI aprobada` resume y exige que los jobs corrieron | `GF-GUIA` §8.5; `GF-AX-WF`; `GHA-00` B.4 |
-| Convergencia | `git cherry` detecta fixes de release sin retorno; `Convergencia:` justifica | `auditoria-convergencia.yml` |
-| Verificación proporcional | PR: rápido + chromium; integrado: matriz completa | `GF-GUIA` §8.4; `ci.yml` |
-| Entrega ≠ despliegue continuo | En el workspace el despliegue a producción es siempre manual | `GHA-00` §1.3, OBS-10 |
-| Puerta ≠ disponibilidad | Un 200 no prueba calidad (caso Geometría) | `GHA-00` §1.4 |
-| Versión derivada de Git | Tag `v*` → versión; `fetch-depth: 0`; sin `<Version>` en `.csproj` | `GHA-00` §7.4, §7.8 |
-| Inmutabilidad de NuGet | Un número publicado no se reutiliza; verificar el conjunto antes de subir | `GHA-00` §7.4; `marco-teorico.md` §4.6 |
-| DORA con cautela | Cuatro métricas; correlación, no causalidad | `marco-teorico.md` §3; `GF-GUIA` §5.5 |
-
-## Relaciones con otras guías del repo
-
-- **Testing E2E** (índice 07): `ci.yml`, `release.yml` y las prácticas consumen el `e2e.yml`
-  reutilizable de `Lab-E2E.WebBlazor` que explican `Guides/Testing/E2E-Guide/` y
-  `Guides/Testing/Lab-E2E.WebBlazor-Guides/`; esta última carpeta además **duplica** cuatro
-  documentos de este dominio (H-03).
-- **Documentación técnica** (índice 01, `Guides/Documentacion-Tecnica/`): lugar donde un proyecto
-  documentaría su flujo de ramas y su pipeline.
-- **Informe de solución / despliegue** (índice 02, `Guides/Despliegue/Documentacion-Informe-Despliegue/`):
-  hermana de carpeta en `Despliegue/`; documenta el despliegue que estos pipelines preparan.
-- **SDD, Scrum, UX** (`Guides/IA/SDD-Guide/`, `Guides/Metodologia-Agiles/Scrum-Guide/`,
-  `Guides/UX-UI-Design/UX-UI-Guide/`): mismo origen Motor DSL que `DevOps-Guide/`
-  (`plan-mejoras` remite a `/devs/metodologia-sdd/` y `/devs/agentes-especialidades/`). La ficha del
-  rol DevOps de ese catálogo está en `Guides/IA/references/agentes-especialidades/AG-09-ingeniero-devops.md`
-  (carpeta SDD `docs/09_devops/`, librería .NET publicada como NuGet).
-- **Metodología de entorno de desarrollo** (índice 06): trae otros workflows de ejemplo,
-  `Guides/Metodologia-Entorno-Desarrollo/Examples/A-plantillas/repo/.github/workflows/ci.yml` y
-  `…/Examples/N8-integracion-poliglota/solucion/ci/github-actions.ejemplo.yml`.
-- **Prompts generadores** (fuera del repo): `Lab-Documentos.Documentacion/PROMPTs/Guides/01-Crear-Guia-Estudio-Modelo-Ramas/`,
-  `02-Crear-Guia-GithubFlow/`, `03-GitHub-Action/`, `05-Crear-Practica-Interactiva-Practica-GitHubFlow/`,
-  `09-Flujo-Trabajo-Desarrollo-Versionado/` (su `.md` está vacío y `INPUTs/` sin contenido).
-
-## Hallazgos
-
-| ID | Tipo | Ruta | Detalle |
+| Archivo | Qué es | Contexto de origen | Cita |
 |---|---|---|---|
-| H-01 | enlaces rotos | `Guides/GitFlow/**`, `GitHub-Action-Guide.md` | **39 enlaces relativos rotos** por la reorganización `9162e07` (las prácticas pasaron a `Git-Flow-Guides/`, Actions a `Despliegue/`): `GF-GUIA` → `../GitFlow-Practice-Guide/` (11); `GF-AX-WF` → `../../../GitFlow-Practice-Guide/` (2); prácticas → `../Estandares-Modelo-Ramas-Guide/` (22: `Guia-Practica-GitFlow.md` 12, su README 1, `Guia-Practica-GitHubFlow.md` 7, su README 2); `GHA-00` → `../Estandares-Modelo-Ramas-Guide/` (4) |
-| H-02 | enlace a inexistente | `Guia-Practica-GitFlow.md:1178` | Remite a `Estandares-Modelo-Ramas-Guide/README.md`, que no existe en ninguna ruta |
-| H-03 | duplicados / doc_id repetido | `Guides/Testing/Lab-E2E.WebBlazor-Guides/{Estandares-Modelo-Ramas,GitHub-Action-Guide,Guia-Practica-GitFlow,Guia-Practica-GitHubFlow}.md` | Copias aplanadas con el mismo `doc_id` (`GF-GUIA`, `GHA-00`, `GF-09-ESCENARIOS`, `GHF-GUIA`) y `last_review`; difieren en un bloque «De qué va/Para quién/Qué deja» y en enlaces ajustados (31/14/41/27 líneas de diff). Ninguna declara cuál es canónica. También está copiada la carpeta del anexo: `Lab-E2E.WebBlazor-Guides/workflows/` (README con `doc_id` `GF-AX-WF` y 15 líneas de diff; `ci.yml`, `release.yml` y `auditoria-convergencia.yml` idénticos) |
-| H-04 | resuelto | `Guides/README.md` | Era un archivo vacío; hoy es el índice `GUIAS-INDICE` (31 líneas, `last_review` 2026-10-28) que `GHA-00` enlaza como «convención del repositorio» |
-| H-05 | contradicción interna | `GF-GUIA` §8.4 «Runner» | Dice que las pruebas corren **dentro del contenedor oficial de Playwright** [F: PW-1]; `GF-AX-WF` y `GHA-00` §9.1 dicen **sin `container:`** (el runner no tiene Docker), verificado [E 2026-08-25] |
-| H-06 | contradicción | `Guia-Practica-GitFlow.md` §2 paso 3 vs `GF-AX-WF`, `ci.yml` | El `ci.yml` de la app sembrada se dispara «sobre `main` y `develop`» según la práctica; «solo sobre `main`» según el anexo. No verificable desde este repo |
-| H-07 | rutas de origen | `Guia-Practica-GitFlow.md` §2 paso 3; `GF-AX-WF` | Copia desde `../Lab-GitFlow.Documentacion/Analisis/Estandares-Modelo-Ramas-Guide/…` y comprueba `../../../../Lab-E2E.WebBlazor/…`: rutas del repo de origen, no de `Lab-Documentos` |
-| H-08 | texto desactualizado | `GitFlow-Practice-Guide/README.md` | «Los ocho documentos anteriores explican el modelo»: hoy están consolidados en `GF-GUIA` |
-| H-09 | numeración inconsistente | `GHA-00` Anexo E | Dice «las veinte entradas `GHDOC-*`» y lista 22 (falta `GHDOC-20`; `23` antes de `22`); llama «`Anexos/Fuentes.md`» a lo que hoy es el Anexo E de `GF-GUIA` |
-| H-10 | tres modelos de ramas | `DevOps-Guide/guia-flujo-trabajo-versionado.md`, `marco-teorico.md` §6.7/§12.3, `GF-GUIA` §6 | `main`+`homologacion` (y versión de 4 componentes) vs GitHub Flow estricto (D3) vs tronco + `release/x.y` (adoptado; prohíbe `homologacion` como rama). `marco-teorico` §6.7 ya lo declara deuda documental. Prevalece `GF-GUIA` |
-| H-11 | rutas del origen | `DevOps-Guide/*.md` | Citan `/docs/09_devops/`, `/devs/devops/`, `/devs/metodologia-sdd/` de `Ejemplo_IA_SDD_Template`; no existen acá |
-| H-12 | estado congelado | `plan-mejoras-devops_v1.0.md` §5.4, §12 | «En ejecución» al 2026-04-25; anuncia una v1.1 con el cierre de F2/F3 que no está en el repo |
-| H-13 | título vs contenido | `marco-teorico.md` §12 | Titula «D1–D7» pero desarrolla D1–D5 y D7; D6 (alcance en tres fases) solo está en `plan-mejoras` §3 |
-| H-14 | tensión entre corpus | `marco-teorico.md` §8.1/§12.1 vs `GHA-00` §7.4, OBS-4 | El marco afirma firma `dotnet nuget sign` y feed **solo GitHub Packages**; `GHA-00` (2026-08-31) muestra los paquetes `MotorDsl.*` publicados en **nuget.org** y ningún workflow firmando. Que sean el mismo producto es inferencia por nombres; cuál rige hoy no es verificable desde acá |
-| H-15 | tensión de práctica | `publish-nuget.md` vs `GHA-00` §7.4 | La receta sube la versión en `<Version>` de cada `.csproj`; `GHA-00` sostiene «la versión no vive en el `.csproj`» (se inyecta con `-p:PackageVersion`). `publish-nuget.md` no tiene fecha ni estado |
-| H-16 | heterogeneidad | `Guides/Despliegue/DevOps-Guide/` | Sin frontmatter ni `doc_id`; nombres kebab en minúscula (uno con versión en el nombre) frente a PascalCase del resto del dominio |
-| H-17 | verificación parcial | `release.yml`, `auditoria-convergencia.yml`, prácticas | Nunca corrieron en Actions; escenarios de GitHub Flow sin ejecutar; insumo `Flujo-De-Trabajo-Ramas.md` (origen de §6–§7) no está en el repo |
-| H-18 | contradicción interna | `GF-GUIA` §4.4 y §5.6 vs §1.2 | §4.4 y §5.6 dicen que a GitFlow «habría que migrar si algún día hay que soportar **dos** versiones en paralelo»; §1.2 fija el umbral en **tres o más** y aclara que «dos versiones soportadas siguen dentro de C-2» |
-| H-19 | rutas de evidencia caducas | `GHA-00` Anexo F (`W-BOT-*`, `W-DEV-QR`, `W-HIB-INT`, `IDX-DEV-09`, `IDX-HIB-08`) | `DEV/Discord.Bot.Moderador.Core/`, `APLICADA/Ejemplos_Maui_Devices*` y `APLICADA/Ejemplo_Maui_Hibrida*` no existen hoy; se movieron a `DEV/Discord.Bot-Moderador/…` y `APLICADA/2026/EJEMPLOS/…` |
-| H-20 | ID de fuente repetido | `GF-GUIA` Anexo E vs `GHA-00` Anexo E | `DORA-1` nombra *Trunk-based development* en uno y *Continuous integration* en el otro. `GHA-00` creó el prefijo `GHDOC-` justamente para no chocar con `GHA-1` del «cuerpo hermano», pero repite `DORA-1` con otra fuente (`SEMVER-1` sí coincide en ambos) |
-| H-21 | umbrales con hueco | `marco-teorico.md` §3.1 | *Lead Time for Changes*: Elite «<1 hora», High «1 día - 1 semana»; el tramo 1 h–1 día queda sin categoría. El control de cambios además resume «DORA + 4 capabilities» cuando §3.3 trata 24 |
+| `marco-teorico.md` | Marco metodológico: CALMS, DORA, SemVer/CalVer, Conventional Commits, cinco estrategias de branching, pipeline de 15 stages, supply chain (SLSA, SBOM, SSDF, Sigstore, CRA), GitOps, seis contextos de industria; su §12 se titula «D1–D7» pero desarrolla D1–D5 y D7 (D6 sólo está en el plan) | Librería Motor DSL (4 paquetes NuGet), carpeta `/devs/devops/` de otro repositorio | `Guides/Despliegue/DevOps-Guide/marco-teorico.md#L12-L18`, `Guides/Despliegue/DevOps-Guide/marco-teorico.md#L50-L52`, `Guides/Despliegue/DevOps-Guide/marco-teorico.md#L1396-L1484` |
+| `guia-flujo-trabajo-versionado.md` | Onboarding de equipo .NET: ramas `main` + `homologacion`, versión de cuatro partes, ramas `maintenance/`, diccionario de commits | Sin origen declarado; «Abril 2026» | `Guides/Despliegue/DevOps-Guide/guia-flujo-trabajo-versionado.md#L1-L6` |
+| `plan-mejoras-devops_v1.0.md` | Registro archivístico de un plan de mejoras ejecutado con subagentes; tabla de decisiones D1–D7 completa; estado congelado «En ejecución (Fase 1 cerrada; Fase 2 en curso; Fase 3 pendiente)» (`Guides/Despliegue/DevOps-Guide/plan-mejoras-devops_v1.0.md#L1-L8`, `Guides/Despliegue/DevOps-Guide/plan-mejoras-devops_v1.0.md#L59-L71`) | `/docs/09_devops` de `Ejemplo_IA_SDD_Template` | `Guides/Despliegue/DevOps-Guide/plan-mejoras-devops_v1.0.md#L14-L14` |
+| `publish-nuget.md` | Receta manual de `dotnet pack`/`push` a GitHub Packages y NuGet.org, en orden de dependencias | Sin origen declarado | `Guides/Despliegue/DevOps-Guide/publish-nuget.md#L1-L11` |
 
-## Para preguntas X → leé fuente Y
+## §4 Conceptos y decisiones clave del modelo adoptado
 
-| Necesitás saber… | Leé |
+### §4.1 Inventario de ramas y nomenclatura
+
+| Rama | Vida | Nace de | Quién escribe |
+|---|---|---|---|
+| `main` | permanente | — | sólo merges de PR |
+| `feature/*`, `fix/*`, `chore/*` | objetivo ≤ 2 días; > 7 días incumple **[C]** | `main` | el desarrollador asignado |
+| `release/x.y` | semanas, después se borra | `main` o un commit anterior | sólo cherry-picks y hotfixes por PR |
+
+El inventario tiene **tres tipos y «no hay un cuarto»**; entre 2 y 7 días la rama está en regla
+(`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L855-L876`). Fuera del
+inventario hay dos ramas de vía única: `hotfix/NNN-desc`, sólo en emergencia, nace del **tag** de
+producción y va por PR a la release (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L962-L971`),
+y `cherry/NNN-desc`, cortada de la propia `release/x.y` para que el cherry-pick entre por PR: no hay
+push directo a `release/*` para nadie (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1044-L1049`).
+Prefijos con el número de issue adelante, p. ej. `feature/107-filtro-por-partida`.
+
+### §4.2 Las siete reglas
+
+| # | Regla | Marca | Se suspende en emergencia |
+|---|---|---|---|
+| 1 | Toda rama nace de `main` actualizado | [C] | sí (nace del tag) |
+| 2 | `main` protegida: PR, CI en verde y ≥ 1 aprobación | [C] | no |
+| 3 | Un issue → una rama → un PR → un commit en `main` | [C] | sí (dos ramas, dos PR) |
+| 4 | El defecto se reproduce y corrige en el tronco, con prueba, y después se cherry-pickea | [F: TBD-1, SRE-2, GL-1] | no |
+| 5 | No se corrige en la release esperando llevarlo después al tronco | [F: TBD-2] | sí (retorno el mismo día) |
+| 6 | Se construye una vez; se promociona el artefacto | [F: SRE-1] | no |
+| 7 | La configuración depende del ambiente por variable, nunca de la rama ni de compilación condicional | [C] | no |
+
+Fuente: `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L904-L922` y
+`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L990-L1001`. Las reglas 4
+y 5 son «el corazón del modelo»; el documento reconoce que GitFlow propone lo contrario y lo resuelve
+por contexto (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L924-L943`).
+
+La emergencia se activa **sólo** con servicio caído o degradado para usuarios ahora, o con una
+vulnerabilidad siendo explotada, a partir de un hecho registrado; un cherry-pick que no aplica limpio
+**no** es emergencia (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L975-L988`).
+
+### §4.3 Cómo se eligió el modelo
+
+| Contexto (GF-GUIA) | Modelo que encaja |
 |---|---|
-| Qué ramas existen y quién escribe en cada una | `GF-GUIA` §6.1–§6.3 |
-| Por qué no usamos GitFlow / cuándo sí | `GF-GUIA` §4.4, §5.3–§5.4 |
-| Cómo se corrige un defecto con release abierta | `GF-GUIA` §6.2 (reglas 4–5); práctica escenario 02 |
-| Qué hacer en una emergencia de producción | `GF-GUIA` §6.4; Anexo C «Durante una emergencia»; práctica escenario 05 |
-| Cómo numerar una candidata, una demo o un parche | `GF-GUIA` §7.3 |
-| Cuándo se corta una release y qué se admite | `GF-GUIA` §7.4 «Cuándo se corta» y «Criterios de admisión» |
-| Qué verifica el pipeline en cada disparador | `GF-GUIA` §8.4; `Anexos/workflows/ci.yml` |
-| Cómo configurar la protección de rama y de tags | `GF-GUIA` §8.5; práctica escenario 00 paso 4 |
-| Plantilla de PR, issue, commit o registro de release | `GF-GUIA` Anexo B |
-| Qué workflow copiar y qué supone | `Anexos/workflows/README.md` |
-| Detectar fixes de release que no volvieron a `main` | `auditoria-convergencia.yml`; práctica escenario 07 |
-| Armar la práctica con tres personas | `GitFlow-Practice-Guide/README.md` (orden 00→01→03→02→…) |
-| Cómo se trabaja sin rama de release / con feature flags | `GitHubFlow-Practice-Guide/Guia-Practica-GitHubFlow.md` escenarios 02, 04, 05 |
-| Sintaxis de un workflow clave por clave | `GHA-00` §5 |
-| Por qué falla mi workflow | `GHA-00` §4.2 (por síntoma), §9.5 (los siete fallos) |
-| Workflows reutilizables y matrices | `GHA-00` §6 |
-| Publicar NuGet desde Actions | `GHA-00` §7.4; manual: `DevOps-Guide/publish-nuget.md` |
-| Publicar por FTP, imagen Docker, APK/iOS, release con adjuntos | `GHA-00` §7.5–§7.8 |
-| Runners propios vs alojados, costo, secretos, forks | `GHA-00` §9.1–§9.3 |
-| SCA, SBOM, qué no hacemos en supply chain | `GHA-00` §8; teoría: `marco-teorico.md` §8 |
-| Métricas DORA y sus umbrales | `marco-teorico.md` §3.1 |
-| SemVer vs CalVer, Keep a Changelog, yanking | `marco-teorico.md` §4 |
-| Conventional Commits y diccionario para .NET | `marco-teorico.md` §5; `guia-flujo-trabajo-versionado.md` §4–§5 |
-| Comparar GitHub Flow, GitFlow, TBD, Release Flow, OneFlow | `marco-teorico.md` §6.1–§6.5, árbol de decisión §6.6 (y §6.7 sobre la contradicción) |
-| Decisiones D1–D7 del caso Motor DSL | `plan-mejoras-devops_v1.0.md` §3; `marco-teorico.md` §12 |
-| Qué CI corre hoy sobre `Lab-Documentos` | [Workflows propios de Lab-Documentos](#workflows-propios-de-lab-documentos); [12](12_Sistema-Documentador-SDEI.md) §6 |
+| C-1 sin release abierta, despliegue continuo | GitHub Flow |
+| C-2 release abierta, una versión viva | Tronco + release, o GitLab Flow |
+| C-3 producción comprometida | El que esté en uso, con su vía de excepción |
+| C-4 varias versiones vivas | GitFlow |
+
+Fuente: `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L759-L766`. El umbral
+de C-4 es **tres o más versiones soportadas** (dos siguen en C-2), y no se confunde con las releases
+vivas, dos como máximo (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L155-L161`). El
+criterio en tres preguntas (versiones simultáneas, frecuencia de liberación, calidad de la regresión)
+está en `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L768-L777`, y su
+aplicación al caso del equipo (web, una versión viva, liberación con autorización) en
+`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L794-L800`.
+
+Sobre la evidencia: DORA asocia mejor desempeño con ≤ 3 ramas activas e integración diaria, pero es
+encuesta transversal (correlación, no causalidad)
+(`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L779-L792`). La nota de
+2020 de Driessen restringe GitFlow a software versionado con varias versiones vivas
+(`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L618-L641`).
+
+### §4.4 Objetos, ambientes y versionado
+
+| Concepto | Regla | Cita |
+|---|---|---|
+| Rama ≠ tag ≠ artefacto ≠ ambiente | «Qué hay en producción» se responde con un tag, nunca con una rama | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1131-L1142` |
+| Desplegar ≠ liberar | Desplegar es técnico; liberar es decisión de negocio; los feature flags los separan | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1144-L1149` |
+| Ambientes | Integración (punta de `main`), homologación (`-rcN`), producción (último liberado), efímero (`-demo.N`), con responsable y fidelidad según ISO 29119 | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1151-L1170` |
+| Versión | SemVer de tres partes; el sufijo baja la precedencia (`v1.4.0-rc2` < `v1.4.0`) | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1172-L1188` |
+| Corte de release | Lo más tarde posible; admite corte retroactivo desde un SHA anterior | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1230-L1239` |
+| Releases vivas | Dos como máximo: la de producción y la candidata | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1241-L1244` |
+| Promoción | Un binario identificado por nombre + SHA-256; se mueve, no se recompila | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1272-L1290` |
+| Demostración | Tag `-demo.N` sobre `main`, nunca una rama de demo; sin soporte | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1342-L1356` |
+
+### §4.5 Pull requests, pipeline y protección
+
+| Tema | Decisión | Cita |
+|---|---|---|
+| Ciclo del PR | Borrador con el primer commit → `Closes #N` → listo → revisión → squash merge y borrado de rama | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1425-L1443` |
+| Por qué squash | Un commit por issue en `main` hace el cherry-pick de un solo SHA (sostiene la regla 4) | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1445-L1450` |
+| Tamaño | Cambios chicos; quien revisa responde en ≤ 1 día hábil [F: GOOG-1, GOOG-2] | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1452-L1469` |
+| Costo de verificación | PR: un navegador; `main`, `release/*`, cola de merge: matriz completa | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1480-L1497` |
+| Protección | Sin push directo en `main` y `release/*`; checks obligatorios; Code Owners; 2 aprobaciones en `.github/workflows/**` y `src/**/Persistencia/**` | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1535-L1546` |
+| Un solo check | Exigir un job resumen; un job salteado no es aprobado | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1548-L1552` |
+| Tags `v*` | Sólo A-OPS crea tags de versión; el commit debe ser alcanzable desde `main` o una `release/*`; la versión final exige registro previo de A-AUT (las `-rc` no). Si no se configura, se escribe como riesgo aceptado [C] | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1553-L1569` |
+
+Dos separaciones de funciones **[C]**: quien escribe no declara verificado (el issue lo cierra A-QA)
+y quien construye el artefacto no autoriza su liberación (A-OPS produce, A-AUT autoriza)
+(`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L186-L193`).
+
+### §4.6 Conceptos de la guía de Actions que conviene tener a mano
+
+| Concepto | Lo que fija | Cita |
+|---|---|---|
+| Entrega vs despliegue continuo | En entrega decide una persona; en despliegue, el pipeline. Ningún repo de referencia despliega solo a producción [E: OBS-10] | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L127-L146` |
+| Regla de reparto fuente/host | Si para cambiarlo hay que conocer el fuente, es del fuente; si hay que conocer el host, del proyecto de contenedor | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L408-L416` |
+| Runners | Alojado: limpio y por minuto en privados; autoalojado: persiste estado y desaconsejado en repos públicos [F: GHDOC-16] | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2259-L2286` |
+| Secretos | Nada de infraestructura en el YAML; validar que exista; enmascarar no es cifrar; uno por destino | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2328-L2345` |
+| Protección de rama | «Un pipeline sin protección de rama es una sugerencia»; lista mínima para cerrar el círculo | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2382-L2403` |
+| Huecos declarados | Sin firma de artefactos ni atestaciones de procedencia (SLSA se menciona, no se desarrolla) | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2228-L2237` |
+
+## §5 Laboratorios y ejemplos: cómo se usan
+
+### §5.1 Los tres workflows anexos
+
+| Archivo | Disparadores | Qué hace | Cita |
+|---|---|---|---|
+| `ci.yml` | `push` y `pull_request` a `main` y `release/**`, `merge_group` | Verificación rápida → E2E vía el reutilizable `e2e.yml` (chromium en PR, cuatro configuraciones de navegador en lo integrado) → job resumen `ci-ok` («CI aprobada») | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/ci.yml#L11-L21` |
+| `release.yml` | `push` de tag `v*` | Verifica la referencia etiquetada con matriz completa, construye una vez y publica; único con `contents: write` | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/release.yml#L9-L25` |
+| `auditoria-convergencia.yml` | `schedule` diario (06:15 UTC), `push` a `release/**`, `workflow_dispatch` | `git cherry origin/main <release>`: reporta correcciones de release sin equivalente en `main`, salvo las que declaran `Convergencia:` | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/auditoria-convergencia.yml#L56-L66` |
+
+El job resumen sólo da verde con `success` explícito de cada job previo; `skipped` falla
+(`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/ci.yml#L73-L92`).
+
+Contrato que dan por sentado (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/README.md#L29-L46`):
+un `e2e.yml` reutilizable con exactamente cuatro entradas (`navegadores`, `url-base`, `referencia`,
+`retencion-dias`, sin shards), el proyecto de pruebas .NET de `Lab-E2E.WebBlazor`, un runner
+autoalojado con etiqueta propia (en un runner alojado basta cambiar `runs-on:` por `ubuntu-latest`)
+y un repositorio de práctica **privado**, porque en un runner persistente un PR ajeno sería
+ejecución remota de código. Por qué corren sin `container:`: el runner exigido es él mismo un
+contenedor sin acceso a Docker (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/README.md#L58-L64`);
+la contradicción con GF-GUIA está en §8.6.
+
+Estado de verificación declarado por la fuente
+(`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/README.md#L75-L103`):
+
+| Archivo | Estado |
+|---|---|
+| `ci.yml` | Corrió en GitHub Actions el 2026-08-25, en verde, con la matriz completa |
+| `auditoria-convergencia.yml` | Lógica de shell comprobada fuera de Actions (2026-08-23); el disparo en Actions sin verificar |
+| `release.yml` | Sin verificar: su disparador (tag `v*`) no se dio todavía |
+
+### §5.2 Cómo se corre una práctica
+
+1. Leer el marco de GF-GUIA (escenarios, contextos, actores) y asignar I1–I3.
+2. Escenario 00: sembrar la aplicación, comprobar que las pruebas corren, copiar los workflows del
+   anexo, configurar la protección y `CODEOWNERS`
+   (`Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/Guia-Practica-GitFlow.md#L119-L150`).
+3. Seguir el orden ejecutable, no el de lectura: el 03 crea `release/1.0`, que el 02 necesita.
+4. Cerrar con el 07: `git cherry -v main release/1.0` sin `+` salvo los marcados `Convergencia:`
+   (`Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/Guia-Practica-GitFlow.md#L1165-L1174`).
+
+Requisitos: permiso para configurar protección de rama, el runner (o uno alojado) y Docker en cada
+máquina (`Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/Guia-Practica-GitFlow.md#L97-L102`).
+Tiempo: los escenarios 01 a 05 llevan una jornada con esperas reales de revisión
+(`Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/Guia-Practica-GitFlow.md#L92-L94`).
+
+Trampa documentada: **no anteponer `scripts/publicar.sh`** a `scripts/pruebas.sh`; el fixture publica
+solo, y con un binario autocontenido previo las 22 pruebas caen en `OneTimeSetUp` (código 150). Para
+probar el autocontenido: `PUBLICAR_ANTES_DE_PROBAR=false scripts/pruebas.sh chromium`
+(`Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/Guia-Practica-GitFlow.md#L202-L220`).
+
+Las dos prácticas usan el mismo repositorio y dejan estados incompatibles (una crea `release/1.0` y
+tags; la otra supone que no hay ramas largas): una por vez, reiniciando entre ambas, o dos
+repositorios [C] (`Guides/GitFlow/Git-Flow-Guides/GitHubFlow-Practice-Guide/README.md#L137-L141`).
+La guía de GitHub Flow declara sus escenarios **no ejecutados** y sus comandos **no corridos**
+(`Guides/GitFlow/Git-Flow-Guides/GitHubFlow-Practice-Guide/Guia-Practica-GitHubFlow.md#L1012-L1020`).
+
+### §5.3 Ejemplos de la guía de Actions
+
+Los diez escenarios de `GHA-00` (§7 de la guía) toman YAML real de otros repositorios del workspace
+(laboratorio E2E, librería de impresión térmica, front de Geometría, apps MAUI, bot de moderación);
+la guía no inventa YAML y marca como ilustrativo lo que no está implementado
+(`Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L24-L26`). Plantillas propias
+comentadas para copiar: CI mínima, reutilizable y su invocación, publicación por tag y job resumen
+(`Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2501-L2510`). Las rutas del catálogo
+de evidencia no existen dentro de este repositorio: un lector de Lab-Documentos no puede comprobar
+las marcas **[E]** (sin verificar desde aquí).
+
+## §6 El material importado (DevOps-Guide) y su choque con el modelo adoptado
+
+### §6.1 Origen
+
+- `marco-teorico.md` y `plan-mejoras-devops_v1.0.md` se declaran de la sección `/devs/devops/`, con
+  caso de estudio en la librería Motor DSL; sólo el plan nombra el repositorio de origen
+  (`Ejemplo_IA_SDD_Template`) (`Guides/Despliegue/DevOps-Guide/marco-teorico.md#L12-L18`,
+  `Guides/Despliegue/DevOps-Guide/marco-teorico.md#L50-L52`,
+  `Guides/Despliegue/DevOps-Guide/plan-mejoras-devops_v1.0.md#L14-L14`).
+- Remiten a rutas de ese repositorio (`/docs/09_devops/…`, 49 menciones en el marco teórico y 6 en
+  el plan, contadas con `grep -c`), que no existen en Lab-Documentos.
+
+### §6.2 Tabla de choques
+
+| Tema | Modelo adoptado (GF-GUIA) | DevOps-Guide | Gravedad |
+|---|---|---|---|
+| Ramas permanentes | Sólo `main`; **no existe** `homologacion` | `main` + `homologacion`, ramas `42-homologacion-JPC` (`Guides/Despliegue/DevOps-Guide/guia-flujo-trabajo-versionado.md#L22-L45`) | Choque directo |
+| Dónde se corrige | En `main`, luego cherry-pick a la release | Ramas `maintenance/vX.Y.x`; el fix se porta a la actual «si es relevante» (`Guides/Despliegue/DevOps-Guide/guia-flujo-trabajo-versionado.md#L291-L301`) | Invierte la regla 4 |
+| Formato de versión | SemVer de 3 partes + `-rcN` | `MAJOR.MINOR.PATCH.BUILD` con BUILD global que nunca se resetea (`Guides/Despliegue/DevOps-Guide/guia-flujo-trabajo-versionado.md#L127-L144`) | Incompatible con la precedencia SemVer |
+| Promoción | Un artefacto que se mueve entre ambientes | `homologacion → main` por PR y tag tras el merge (`Guides/Despliegue/DevOps-Guide/guia-flujo-trabajo-versionado.md#L46-L50`); el BUILD sube «cada vez que se mergea a `main` y se deploya» (`Guides/Despliegue/DevOps-Guide/guia-flujo-trabajo-versionado.md#L138-L143`) | Construye de nuevo tras el merge a `main` (inferencia: choca con la regla 6) |
+| Modelo de referencia | Tronco + release | GitHub Flow estricto (D3) para una librería (`Guides/Despliegue/DevOps-Guide/marco-teorico.md#L1428-L1441`) | Otro contexto, no contradicción |
+| Commits | Conventional Commits | Conventional Commits (`Guides/Despliegue/DevOps-Guide/guia-flujo-trabajo-versionado.md#L304-L314`) | Coinciden |
+
+El propio `marco-teorico.md` registra el choque interno: `guia-flujo-trabajo-versionado.md` es
+«incompatible con la decisión D3» y su resolución queda como deuda documental
+(`Guides/Despliegue/DevOps-Guide/marco-teorico.md#L644-L646`). Dentro de la DevOps-Guide hay
+además otra tensión: `publish-nuget.md` sube la versión a mano en `<Version>` del `.csproj`
+(`Guides/Despliegue/DevOps-Guide/publish-nuget.md#L47-L52`) y publica también en nuget.org
+(`Guides/Despliegue/DevOps-Guide/publish-nuget.md#L74-L102`), mientras el marco y el plan adoptan
+versionado automático con MinVer (D5) y GitHub Packages como único feed (D1)
+(`Guides/Despliegue/DevOps-Guide/marco-teorico.md#L1400-L1413`,
+`Guides/Despliegue/DevOps-Guide/plan-mejoras-devops_v1.0.md#L63-L71`). GHA-00 también sostiene que «la
+versión no vive en el `.csproj`» (`Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L1639-L1643`).
+
+**Regla de uso**: entre las guías de ramas de este repositorio manda GF-GUIA (no rige los PR del repo mismo: ver §2.3); la DevOps-Guide sirve como marco teórico
+(DORA, SLSA, SBOM, SemVer/CalVer, GitOps) y como caso de una librería NuGet, no como norma.
+
+### §6.3 Qué sí aporta la DevOps-Guide
+
+| Tema | Dónde |
+|---|---|
+| Cinco estrategias (GitHub Flow, GitFlow, TBD, Release Flow, OneFlow) y árbol de decisión | `Guides/Despliegue/DevOps-Guide/marco-teorico.md#L546-L643` |
+| DORA: cuatro métricas, 24 capacidades, anti-patrones de medición | `Guides/Despliegue/DevOps-Guide/marco-teorico.md#L184-L246` |
+| SemVer, CalVer, ZeroVer, Keep a Changelog, yanking | `Guides/Despliegue/DevOps-Guide/marco-teorico.md#L247-L424` |
+| Supply chain: SLSA, SBOM, NIST SSDF, OWASP SCVS, Scorecards, Sigstore, EU CRA | `Guides/Despliegue/DevOps-Guide/marco-teorico.md#L765-L1088` |
+| GitOps y por qué no aplica a una librería | `Guides/Despliegue/DevOps-Guide/marco-teorico.md#L1159-L1207` |
+| Seis contextos de industria comparados | `Guides/Despliegue/DevOps-Guide/marco-teorico.md#L1208-L1395` |
+| Diccionario de commits para .NET (scopes, ejemplos) | `Guides/Despliegue/DevOps-Guide/guia-flujo-trabajo-versionado.md#L372-L631` |
+| Publicar en GitHub Packages con PAT (el campo de contraseña lleva el token) | `Guides/Despliegue/DevOps-Guide/publish-nuget.md#L13-L45` |
+| Patrón «plan-then-confirm» con subagentes | `Guides/Despliegue/DevOps-Guide/plan-mejoras-devops_v1.0.md#L95-L129` |
+
+## §7 Relaciones con otros índices
+
+| Tema | Índice |
+|---|---|
+| Frontmatter, marcas [F]/[C]/[E], `doc_id`, colisión de códigos E-/C-/A- entre guías | ver 14 |
+| `Documentacion-Informe-Despliegue/` (informe de solución, topología, entornos) | ver 02 |
+| Copias de GF-GUIA, guías prácticas, GHA-00 y workflows en `Guides/Testing/Lab-E2E.WebBlazor-Guides/`; `Lab-E2E.WebBlazor` y su `e2e.yml` | ver 07 |
+| Workflows propios del repo (`docs-guard`, `docs-enlaces-semanal`, `mini-demo-movilidad`) | ver 12 |
+| Workflows de Framework Concept (`framework-concept-demo`, `framework-concept-ios`) | ver 13 |
+| Plantilla de PR del repo (`.github/pull_request_template.md`) | ver 00 |
+| SDD, agentes especialistas (incluye `AG-09-ingeniero-devops.md`), metodología del plan de mejoras | ver 10 |
+| Entorno de desarrollo, contenedores y herramientas locales | ver 06 |
+| Seguridad (segregación de funciones, secretos, supply chain desde lo ágil) | ver 11 |
+| Visión general del repositorio y rutas de lectura | ver 00 |
+
+## §8 Hallazgos del dominio
+
+### §8.1 Enlaces relativos rotos: 39 en 7 archivos (comprobado)
+
+Método: script que extrae cada `](ruta)` no externo ni ancla de los 11 `.md` del dominio y comprueba
+con `os.path.exists` la ruta resuelta contra la copia de ed622b1 (no valida anclas).
+
+| Archivo | Rotos | Causa |
+|---|---:|---|
+| `Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/Guia-Practica-GitFlow.md` | 12 | Apunta a `../Estandares-Modelo-Ramas-Guide/…`, que ahora está dos niveles arriba; además a un `README.md` que no existe |
+| `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md` | 11 | Apunta a `../GitFlow-Practice-Guide/…` (ahora bajo `Git-Flow-Guides/`) |
+| `Guides/GitFlow/Git-Flow-Guides/GitHubFlow-Practice-Guide/Guia-Practica-GitHubFlow.md` | 7 | Ídem al estándar |
+| `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md` | 4 | Supone el estándar como carpeta hermana, pero quedó en `Guides/GitFlow/` |
+| `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/README.md` | 2 | `../../../GitFlow-Practice-Guide/…` |
+| `Guides/GitFlow/Git-Flow-Guides/GitHubFlow-Practice-Guide/README.md` | 2 | Ídem al estándar |
+| `Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/README.md` | 1 | Ídem al estándar |
+
+Ejemplo: `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L986-L986`. El
+CHANGELOG del 2026-09-21 describe la mudanza a `Git-Flow-Guides/` como «mudanza pura» en la que
+«ningún documento del repositorio citaba las rutas viejas» (`CHANGELOG.md#L515-L515`); es falso: en el
+commit anterior a esa mudanza (`b8a6d93`) GF-GUIA ya tenía 11 enlaces a `../GitFlow-Practice-Guide/`
+(`git show` de sólo lectura), y la reorganización `82b2fe1` agregó el desfase de la guía de Actions. Otros enlaces apuntan a un `Estandares-Modelo-Ramas-Guide/README.md`
+que no existe (`Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/Guia-Practica-GitFlow.md#L1176-L1178`).
+
+### §8.2 Copias paralelas en `Guides/Testing/Lab-E2E.WebBlazor-Guides/`
+
+Los cuatro documentos, el README del anexo y los tres YAML (idénticos byte a byte, `cmp`) tienen copia
+allí, con los **mismos cinco `doc_id`** (`GF-GUIA`, `GF-09-ESCENARIOS`, `GHF-GUIA`, `GHA-00`,
+`GF-AX-WF`). Las copias agregan un blockquote «De qué va / Para quién / Qué deja», aplanan enlaces y
+cambian algunos nombres del laboratorio: la ruta sensible de `CODEOWNERS` es `src/**/Persistencia/**`
+en el original y `src/**/Persistence/**` en la copia
+(`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1439-L1439`); cuál coincide
+con la aplicación real no se puede comprobar desde este repositorio (sin verificar). Las copias
+también tienen enlaces rotos propios: 19, con el método de §8.1. Tabla de diferencias: ver 07.
+
+### §8.3 Nombres que contradicen el contenido
+
+- La carpeta `Guides/GitFlow/`, el `Guides/README.md` («Control de versiones») y la «Guía práctica
+  de GitFlow» presentan como GitFlow lo que el estándar dice que **no** es GitFlow: «Presentar el
+  modelo adoptado como "GitFlow" habría sido cómodo y falso»
+  (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L637-L641`). La
+  práctica ejercita tronco + release (rama desde `main`, cherry-pick a la release).
+- El README de la práctica habla de «los ocho documentos anteriores», que ya están consolidados en
+  GF-GUIA (`Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/README.md#L16-L16`).
+
+### §8.4 Códigos que colisionan entre GF-GUIA y GHA-00
+
+| Código | GF-GUIA | GHA-00 |
+|---|---|---|
+| E-08 | Rechazo de un cambio | Corte de versión y release |
+| E-04 | Estabilización de la candidata | Publicación de un paquete NuGet |
+| C-1 | Sin release abierta | Runner alojado por GitHub |
+| C-2 | Con release abierta | Runner autoalojado |
+| Actor de plataforma | A-OPS | A-DEVOPS |
+
+Fuentes: `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L129-L138`,
+`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L150-L155`,
+`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L170-L178`,
+`Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L360-L371`,
+`Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L379-L387` y
+`Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L395-L401`. También chocan los ID de
+fuente: `DORA-1` es *Trunk-based development* en GF-GUIA y *Continuous integration* en GHA-00
+(`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1968-L1968`,
+`Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2878-L2878`), aunque GHA-00 creó el
+prefijo `GHDOC-` justamente para no chocar con `GHA-1`. Citar siempre con el
+`doc_id` de la guía.
+
+### §8.5 Vigencia y otros
+
+- Fuentes externas de GF-GUIA comprobadas accesibles el 2026-08-23; varias marcadas «citada por el
+  insumo» (`Flujo-De-Trabajo-Ramas.md`, documento del equipo que no está en este repo) y no
+  reabiertas (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1962-L1989`).
+- La tabla de disparadores de GF-GUIA incluye `schedule` y `workflow_dispatch`, que `ci.yml` no
+  declara; la corrida nocturna vive en `e2e.yml` según `GHA-00` (sin verificar en este repo).
+- Los anexos y las prácticas nombran un runner autoalojado concreto y rutas del workspace
+  (`../Lab-GitFlow.Documentacion/…`) que no son parte de Lab-Documentos.
+- `guia-flujo-trabajo-versionado.md` es incoherente consigo misma en un ejemplo: el cliente legacy
+  está en `v1.0.1.3`, versión que no figura en su tabla de progresión
+  (`Guides/Despliegue/DevOps-Guide/guia-flujo-trabajo-versionado.md#L146-L158`,
+  `Guides/Despliegue/DevOps-Guide/guia-flujo-trabajo-versionado.md#L208-L208`).
+
+### §8.6 Contradicciones internas que un agente podría citar sin ver
+
+| Tema | Una fuente dice | La otra dice |
+|---|---|---|
+| Contenedor de pruebas | GF-GUIA §8.4: las pruebas corren «dentro del contenedor oficial de Playwright» [F: PW-1] (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1521-L1533`) | El anexo y GHA-00: sin `container:`, el runner no tiene Docker; comprobado en la corrida del 2026-08-25 (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/README.md#L95-L97`, `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2283-L2286`). Manda lo verificado |
+| Umbral para migrar a GitFlow | §4.4 y §5.6: «si algún día hay que soportar **dos** versiones» (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L636-L638`, `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L803-L805`) | §1.2 y §5.4: **tres o más**; «dos versiones soportadas siguen dentro de C-2» (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L157-L161`) |
+| `ci.yml` de la aplicación sembrada | La práctica: se dispara sobre `main` y `develop` (`Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/Guia-Practica-GitFlow.md#L232-L236`) | El anexo: «solo se dispara sobre `main`» (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/README.md#L26-L27`). No verificable desde este repositorio |
+| Verificación de los anexos | GHA-00 Anexo B: los tres workflows del equipo están «ya verificados en Actions» (`Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2503-L2508`) | El anexo: sólo `ci.yml` corrió; `release.yml` y la auditoría, sin verificar en Actions (§5.1) |
+| Fuentes de GHA-00 | «las veinte entradas `GHDOC-*`» (`Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2836-L2840`) | La tabla lista 22 (`GHDOC-1` a `GHDOC-23`, sin `GHDOC-20`); además llama «`Anexos/Fuentes.md`» al Anexo E de GF-GUIA (`Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2843-L2845`) |
+| Umbrales DORA del marco | *Lead Time*: Elite «<1 hora», High «1 día - 1 semana» (`Guides/Despliegue/DevOps-Guide/marco-teorico.md#L190-L193`) | El tramo de 1 hora a 1 día queda sin categoría; los umbrales no se contrastaron con DORA (sin verificar) |
+
+Además, los tres YAML del anexo anclan las acciones oficiales por etiqueta mayor (`actions/checkout@v7`,
+`actions/github-script@v9`), no por SHA (`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/ci.yml#L44-L44`,
+`Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/release.yml#L58-L58`); GHA-00 lo registra
+como deuda conocida (`Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L741-L751`). Que esas
+versiones mayores existan no se comprobó (sin verificar).
+
+## §9 Para la pregunta X, leé la fuente Y
+
+| Pregunta | Fuente |
+|---|---|
+| ¿Qué tipos de rama existen y cuánto viven? | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L855-L876` |
+| ¿Cómo nombro una rama? | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L945-L971` |
+| ¿Cuándo es emergencia y qué se suspende? | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L973-L1015` |
+| ¿Qué guardarraíles y antipatrones hay? | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1036-L1083` |
+| ¿Cómo se revierte un pase a producción? | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1211-L1229` |
+| ¿Qué entra a una release ya cortada? | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1246-L1271` |
+| ¿Qué prueba QA en cada ambiente? | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1306-L1341` |
+| ¿Quién autoriza y cómo se cierra una versión? | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1357-L1373` |
+| ¿Cómo protejo los tags? | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1553-L1569` |
+| Plantillas de issue, PR, commit y registro de release | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1712-L1803` |
+| Listas de verificación por actor | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1804-L1882` |
+| ¿Qué fuentes respaldan cada [F] y con qué fuerza? | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Estandares-Modelo-Ramas.md#L1956-L2029` |
+| ¿Cómo hago un cherry-pick a la release en la práctica? | `Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/Guia-Practica-GitFlow.md#L467-L605` |
+| ¿Cómo hago un hotfix con retorno? | `Guides/GitFlow/Git-Flow-Guides/GitFlow-Practice-Guide/Guia-Practica-GitFlow.md#L848-L982` |
+| ¿Cómo trabajo un cambio grande sin rama larga? | `Guides/GitFlow/Git-Flow-Guides/GitHubFlow-Practice-Guide/Guia-Practica-GitHubFlow.md#L646-L744` |
+| ¿Cómo revierto en GitHub Flow? | `Guides/GitFlow/Git-Flow-Guides/GitHubFlow-Practice-Guide/Guia-Practica-GitHubFlow.md#L745-L836` |
+| ¿Cómo funciona la auditoría de convergencia? | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/auditoria-convergencia.yml#L1-L22` |
+| ¿Por qué los workflows corren sin `container:`? | `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/Anexos/workflows/README.md#L52-L60` |
+| Disparadores `on:` de Actions | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L483-L594` |
+| Permisos del token y concurrencia | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L595-L643` |
+| Artefactos, caché y paso de valores entre pasos | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L817-L996` |
+| Workflows reutilizables y matrices | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L1127-L1328` |
+| Publicar un NuGet desde Actions | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L1562-L1647` |
+| Corte de versión y release por tag | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L1953-L2045` |
+| SCA y SBOM | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2152-L2227` |
+| Costo de los runners | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2288-L2327` |
+| Diagnóstico de una corrida que falla | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2404-L2437` |
+| Revisión de seguridad de un workflow | `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md#L2754-L2765` |
 
 ## Fuentes
 
-- `Guides/GitFlow/Estandares-Modelo-Ramas-Guide/` (guía y `Anexos/workflows/`).
-- `Guides/GitFlow/Git-Flow-Guides/{GitFlow-Practice-Guide,GitHubFlow-Practice-Guide}/`.
-- `Guides/Despliegue/GitHub-Action-Guide/GitHub-Action-Guide.md`; `Guides/Despliegue/DevOps-Guide/*.md`.
-- Copias: `Guides/Testing/Lab-E2E.WebBlazor-Guides/{*.md,workflows/}`; índice `Guides/README.md`.
-- CI propia: `.github/workflows/*.yml`, `.github/pull_request_template.md`.
-- Recuento de enlaces rotos (H-01: 39, H-02) y comparación de copias (H-03) re-ejecutados sobre `34929f2`.
+`Guides/GitFlow/**`, `Guides/Despliegue/DevOps-Guide/**`, `Guides/Despliegue/GitHub-Action-Guide/**`
 
-Vigencia: 2026-11-16 · fuente `Lab-Documentos` `main` `34929f2`.
+Otras fuentes consultadas:
+
+- `Guides/README.md` (categorías «Despliegue» y «Control de versiones»).
+- `CHANGELOG.md` (entrada del 2026-09-21 sobre la reubicación de las guías prácticas).
+- `Guides/Testing/Lab-E2E.WebBlazor-Guides/` (sólo para comparar las copias con `diff` y `cmp`).
+- `.github/workflows/` (sólo nombres, para remitir).
+- Historia git de sólo lectura de `Guides/Despliegue/DevOps-Guide/` (`f94a981`, `82b2fe1`) y del estándar antes de la mudanza de las prácticas (`b8a6d93`).
