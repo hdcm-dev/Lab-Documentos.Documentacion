@@ -1,0 +1,16 @@
+# Ensayo de la fase 1377 (piloto E-0010, tramo ii): prueba la expresión de runs-on de la plantilla de CI de IA.CDD
+# (corte/e0010-entornos). Sólo hace echo. Va en un PR en borrador que se cierra sin fusionar.
+name: ensayo-runs-on
+on:
+  pull_request:
+  push:
+    branches: [ensayo/runs-on-1377]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runner:
+    runs-on: ${{ fromJSON(github.event.repository.private && (vars.CDD_RUNNER || 'CDD_RUNNER-sin-definir-en-repo-privado') || '"ubuntu-latest"') }}
+    timeout-minutes: 3
+    steps:
+      - run: echo "evento=${{ github.event_name }} privado=${{ github.event.repository.private }} entorno=${{ runner.environment }} runner=$RUNNER_NAME"
