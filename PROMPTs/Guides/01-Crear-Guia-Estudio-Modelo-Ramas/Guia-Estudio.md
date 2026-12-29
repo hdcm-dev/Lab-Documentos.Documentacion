@@ -17,7 +17,7 @@
 
 ## Objetivos
 
-   Se busca establecer un procedimiento acorde lo que se usa en la industria y academia dentro del GitFlow, contemplando el ciclo de vida del software y su versionado, procedimientos y alcance en la interversión de las diferentes especialidades dentro del ciclo de desarrollo (QR, Devlopers, Devopts, entre otros)
+   Se busca establecer un procedimiento acorde lo que se usa en la industria y academia dentro del GitFlow, contemplando el ciclo de vida del software y su versionado, procedimientos y alcance en la interversión de las diferentes especialidades dentro del ciclo de desarrollo (QR, Developers, Devopts, entre otros)
 
 ---
 

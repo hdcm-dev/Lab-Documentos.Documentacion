@@ -8,6 +8,37 @@ documental que se lee entero, no un artefacto que alguien instala en una versió
 versionado semántico que la guía enseña aplica al software que ese procedimiento libera, no a la
 guía misma.
 
+## [No publicado] - 2026-12-28
+
+### Añadido
+
+- **`Mis-Devoluciones/00002-Informe-Ejemplo-Consulta-Conversacional-Telepase/`** — inventario de las seis capturas del chat
+  de la aplicación móvil de Mercado Pago en el que el PO adhiere su TelePASE, con las imágenes (`Images/Imagen-1.jpg` a
+  `Imagen-6.jpg`). Lo armó Mi-Claudia a pedido del PO, el 20/12/2026, para la mesa M1 del alta por chat de PushDispatch.
+  Los datos de las capturas los cambió el PO antes de compartirlas: «son datos que ofusque cambiandolos, asíque aclara que
+  no hay problema con los datos de esas capturas» (20/12/2026). Las imágenes no traen metadatos EXIF.
+- **`Mis-Devoluciones/00003-Informe-Estado-IA-Layer/`** — informe 00003 de la sesión Crear IA Layer Guide (fase 2165,
+  21/12/2026): qué está integrado de la capa de IA en PushDispatch y en Geometría, qué falta para producción, el paquete
+  de revisión, el modelo de cuentas como plantilla, la estimación y las decisiones D1 a D7 para el PO.
+- **`PROMPTs/Guides/19-Analisis-Arquitectura-Dot-NET-General/`** — el prompt del PO que originó el análisis
+  `Guides/Dot-NET-Arquitectura-Guide/Analisis-Arquitectura-Dot-NET-General-Servicios/` de `Lab-Documentos` (PR #90 en
+  adelante). Va tal como lo escribió el PO, nombre del archivo incluido.
+
+### Cambiado
+
+- **`PROMPTs/Guides/01-Crear-Guia-Estudio-Modelo-Ramas/Guia-Estudio.md`** — una palabra corregida por el PO:
+  «Devlopers» pasa a «Developers».
+
+### Delegación del merge (Conformacion-Pull-Request-Automatico, devoluciones 00002 y 00003 y prompt 19)
+
+- **Fecha:** 2026-12-28. **Responsable:** el PO, por su orden literal en la consola («hacem el PR automatico de este
+  repositorio `/LAB/Lab-Documentos/Lab-Documentos.Documentacion`») y su regla general de conformar los PR con
+  `Knowledge-Conformacion-Pull-Request-Automatico.md`.
+- **Alcance:** este PR. **Guarda:** G1–G4; techo 60 minutos; intervalo 30 segundos. **Método:** commit de merge atado
+  al SHA, sin `squash`. **Excepción:** un cuestionamiento particular del PO la vuelve manual.
+- **Barrido de lo público:** lo que agrega este PR no trae direcciones IP, rutas de una máquina, usuarios, correos ni
+  secretos. La única coincidencia, el nombre de un runner en `Guia-Estudio.md`, ya estaba en `main` y este PR no la toca.
+
 ## [No publicado] - 2026-12-10
 
 ### Cambiado
